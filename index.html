@@ -67,7 +67,8 @@ input[type=file]{font-size:16px;margin:4px 0 10px;max-width:100%;color:var(--sof
     <p>Tutto quello che conta è davanti a te e ai lati: non serve girarsi.</p>
     <ul class="how">
       <li>Fissa un punto luminoso e scegli tra Esamina, Prendi e Segnala al master.</li>
-      <li>Guarda in basso per aprire zaino, indizi raccolti e scheda.</li>
+      <li>Guarda in basso per scheda, zaino, indizi e, per chi usa la magia, il libro degli incantesimi.</li>
+      <li>Sotto lo sguardo c'è sempre la barra con punti ferita, CA, slot e risorse della classe.</li>
       <li>Ai bordi, a destra le impostazioni e a sinistra il gruppo.</li>
       <li>Con un telecomando Bluetooth: giù apre lo zaino, su le impostazioni, su e giù scorrono le voci, il pulsante seleziona.</li>
       <li>La prima volta nel cardboard ti chiede di calibrare il visore: si rifà dalle impostazioni.</li>
@@ -98,12 +99,46 @@ if(!window.THREE){$('#err').hidden=false;return}
 const V3=THREE.Vector3;
 
 /* ================= Dati ================= */
+const ABS=['FOR','DES','COS','INT','SAG','CAR'];
+const SKILLS={Atletica:'FOR',Acrobazia:'DES','Furtività':'DES','Rapidità di mano':'DES',Arcano:'INT',Indagare:'INT',Religione:'INT',Storia:'INT',Percezione:'SAG',Intuizione:'SAG',Medicina:'SAG',Inganno:'CAR',Persuasione:'CAR',Intimidire:'CAR'};
+const sp=(n,lv,meta,text)=>({n,lv,meta,text});
+// Incantesimi dalle regole libere (SRD 5.1), descrizioni riassunte
+const WIZ=[
+ sp('Dardo di fuoco',0,'Azione · 36 m · istantaneo','Tiro per colpire con incantesimo: 1d10 danni da fuoco. Gli oggetti infiammabili non indossati prendono fuoco.'),
+ sp('Luce',0,'Azione · contatto · 1 ora','Un oggetto che tocchi emette luce intensa per 6 metri e luce fioca per altri 6.'),
+ sp('Mano magica',0,'Azione · 9 m · 1 minuto','Una mano spettrale apre porte e contenitori non chiusi a chiave e sposta oggetti leggeri. Non può attaccare.'),
+ sp('Dardo incantato',1,'Azione · 36 m · istantaneo','Tre dardi di energia colpiscono sempre: ognuno infligge 1d4 + 1 danni da forza. Un dardo in più per ogni livello di slot superiore.'),
+ sp('Scudo',1,'Reazione · su di te · 1 round','Quando vieni colpito, una barriera invisibile ti dà +5 alla CA fino all\'inizio del tuo prossimo turno.'),
+ sp('Sonno',1,'Azione · 27 m · 1 minuto','Tira 5d8: le creature vicine al punto scelto si addormentano, dalla più debole, finché il totale non si esaurisce.'),
+ sp('Individuazione del magico',1,'Azione · su di te · concentrazione, 10 minuti','Percepisci la magia entro 9 metri e ne vedi l\'aura su creature e oggetti. Si può lanciare come rituale.'),
+ sp('Passo velato',2,'Azione bonus · su di te · istantaneo','Una nebbia argentea ti avvolge e ti teletrasporti fino a 9 metri, in un punto libero che puoi vedere.'),
+ sp('Ragnatela',2,'Azione · 18 m · concentrazione, 1 ora','Un cubo di ragnatele spesse di 6 metri: chi vi entra fa un tiro salvezza su Destrezza o resta intrappolato.')];
+const CLE=[
+ sp('Fiamma sacra',0,'Azione · 18 m · istantaneo','Una luce radiante scende sul bersaglio: tiro salvezza su Destrezza o 1d8 danni radianti. La copertura non aiuta.'),
+ sp('Guida',0,'Azione · contatto · concentrazione, 1 minuto','Una creatura consenziente aggiunge 1d4 a una prova di caratteristica a sua scelta.'),
+ sp('Taumaturgia',0,'Azione · 9 m · fino a 1 minuto','Piccoli prodigi: la tua voce tuona, le fiamme tremano, il terreno vibra, una porta si spalanca.'),
+ sp('Cura ferite',1,'Azione · contatto · istantaneo','Una creatura che tocchi recupera 1d8 + 3 punti ferita.'),
+ sp('Dardo guida',1,'Azione · 36 m · 1 round','Tiro per colpire con incantesimo: 4d6 danni radianti, e il prossimo attacco contro il bersaglio ha vantaggio.'),
+ sp('Benedizione',1,'Azione · 9 m · concentrazione, 1 minuto','Fino a tre creature aggiungono 1d4 ai tiri per colpire e ai tiri salvezza.'),
+ sp('Arma spirituale',2,'Azione bonus · 18 m · 1 minuto','Un\'arma di forza fluttuante attacca in mischia: 1d8 + 3 danni da forza. La muovi con un\'azione bonus.'),
+ sp('Ristorare inferiore',2,'Azione · contatto · istantaneo','Poni fine a una malattia o a una condizione: accecato, assordato, paralizzato o avvelenato.')];
+const SOR=[
+ sp('Raggio di gelo',0,'Azione · 18 m · istantaneo','Tiro per colpire con incantesimo: 1d8 danni da freddo, e il bersaglio perde 3 metri di velocità fino al tuo prossimo turno.'),
+ sp('Prestidigitazione',0,'Azione · 3 m · fino a 1 ora','Piccoli trucchi: accendi o spegni una candela, pulisci un oggetto, crei un\'illusione grande come una mano.'),
+ sp('Messaggio',0,'Azione · 36 m · 1 round','Sussurri un messaggio che solo il bersaglio sente, e lui può risponderti a bassa voce.'),
+ sp('Mani brucianti',1,'Azione · cono di 4,5 m · istantaneo','Un ventaglio di fiamme: tiro salvezza su Destrezza, 3d6 danni da fuoco, la metà se riesce.'),
+ sp('Armatura magica',1,'Azione · contatto · 8 ore','Una creatura senza armatura ha CA 13 più il suo modificatore di Destrezza.'),
+ sp('Sfocatura',2,'Azione · su di te · concentrazione, 1 minuto','Il tuo corpo diventa sfocato: chi ti attacca ha svantaggio, a meno che non veda oltre le illusioni.')];
 const PLAYERS=[
-  {id:'aldric',name:'Aldric',role:'guerriero',color:'#e8a33d',stats:[['Forza',16],['Destrezza',11],['Intelletto',9],['Punti ferita',24]],inv:['Spada lunga','Scudo di quercia','Torcia']},
-  {id:'elara',name:'Elara',role:'maga',color:'#7fc8f8',stats:[['Forza',8],['Destrezza',13],['Intelletto',17],['Punti ferita',14]],inv:['Bastone di frassino','Libro degli incantesimi','Candela']},
-  {id:'brann',name:'Brann',role:'ladro',color:'#ef6a5a',stats:[['Forza',10],['Destrezza',17],['Intelletto',12],['Punti ferita',16]],inv:['Grimaldelli','Pugnale','Corda']},
-  {id:'sira',name:'Sira',role:'chierica',color:'#9be38f',stats:[['Forza',12],['Destrezza',10],['Intelletto',14],['Punti ferita',18]],inv:['Mazza','Simbolo sacro','Pozione di cura']}
+  {id:'aldric',name:'Aldric',role:'guerriero',color:'#e8a33d',hp:28,ac:18,ab:[16,12,15,9,11,10],prof:['Atletica','Percezione','Intimidire'],res:[['Recupero energie',1],['Azione impetuosa',1]],inv:['Spada lunga','Scudo di quercia','Torcia']},
+  {id:'elara',name:'Elara',role:'maga',color:'#7fc8f8',hp:17,ac:12,ab:[8,14,13,17,12,10],prof:['Arcano','Indagare','Storia'],slots:[4,2],cast:'INT',book:{title:'Libro degli incantesimi',spells:WIZ},inv:['Bastone di frassino','Libro degli incantesimi','Candela']},
+  {id:'brann',name:'Brann',role:'ladro',color:'#ef6a5a',hp:21,ac:14,ab:[10,17,13,12,13,11],prof:['Furtività','Rapidità di mano','Percezione','Indagare'],res:[['Attacco furtivo 2d6',0]],inv:['Grimaldelli','Pugnale','Corda']},
+  {id:'sira',name:'Sira',role:'chierica',color:'#9be38f',hp:24,ac:18,ab:[13,10,14,10,16,12],prof:['Intuizione','Religione','Medicina'],slots:[4,2],cast:'SAG',res:[['Incanalare divinità',1]],book:{title:'Incantesimi preparati',spells:CLE},inv:['Mazza','Simbolo sacro','Pozione di cura']},
+  {id:'nyx',name:'Nyx',role:'stregona',color:'#e07be0',hp:20,ac:12,ab:[8,14,14,11,10,16],prof:['Arcano','Inganno','Persuasione'],slots:[4,2],cast:'CAR',res:[['Punti stregoneria',3]],book:{title:'Incantesimi conosciuti',spells:SOR},inv:['Bastone ritorto','Borsa di componenti','Pietra fortunata']}
 ];
+const mod=s=>Math.floor((s-10)/2),fmt=n=>(n>=0?'+':'−')+Math.abs(n);
+const abMod=(p,a)=>mod(p.ab[ABS.indexOf(a)]);
+const skillMod=(p,k)=>abMod(p,SKILLS[k])+(p.prof.includes(k)?2:0);
 let me=PLAYERS[0];
 const TEXT_SIZES=[['normale',1],['grande',1.18],['molto grande',1.36]];
 let ts=1;try{const v=+localStorage.getItem('rpvr-ts');if(v>=0&&v<3)ts=v}catch(e){}
@@ -259,10 +294,10 @@ const lectern=new THREE.Group();{const p=dirOf(24,0).multiplyScalar(2.8);lectern
 /* ================= Hotspot ================= */
 const at=v=>{const[y,p]=ypOf(v);return{yaw:+y.toFixed(1),pitch:+p.toFixed(1)}};
 const SCENE={id:'biblioteca',title:'La biblioteca del conte Varrel',view:180,hotspots:[
- Object.assign({id:'libro',label:'Un libro fuori posto',title:'Trattato sulle nebbie',body:'Rimesso sullo scaffale in fretta, al contrario. Tra le pagine c\'è un segnalibro di cuoio con inciso un piccolo violino.',item:{name:'Segnalibro col violino',desc:'cuoio scuro, violino inciso a fuoco'}},at(wpos(11,.55,SHELF_Y[2]+.3,.4))),
+ Object.assign({id:'libro',label:'Un libro fuori posto',title:'Trattato sulle nebbie',body:'Rimesso sullo scaffale in fretta, al contrario. Tra le pagine c\'è un segnalibro di cuoio con inciso un piccolo violino.',item:{name:'Segnalibro col violino',desc:'cuoio scuro, violino inciso a fuoco'},check:{skill:'Indagare',dc:12},secretTitle:'Una serratura nello scaffale',secret:'Dietro il vuoto lasciato dal libro c\'è una piccola serratura, nascosta nel legno dello scaffale.'},at(wpos(11,.55,SHELF_Y[2]+.3,.4))),
  Object.assign({id:'diario',label:'Il diario sul leggio',title:'Il diario del conte',body:'L\'ultima pagina, scritta con mano tremante: «Ciò che cerco è dove la musica incontra il fuoco. Il quadro lo sa.»',item:{name:'Diario del conte',desc:'la musica incontra il fuoco'}},at(new V3().copy(lectern.position).setY(FLOOR+1.06))),
  Object.assign({id:'rebus',label:'Il quadro',title:'Un rebus',body:'Risolvetelo e dite la soluzione al master.',draw:drawRebus,hint:'In chiave di violino, la nota sul primo rigo in basso è il MI.'},at(wpos(10,0,.42,.14))),
- Object.assign({id:'camino',label:'Il camino',title:'Il camino acceso',body:'Tra le braci luccica qualcosa di metallico, proprio dietro la fiamma. Toccarlo adesso vuol dire scottarsi.'},at(wpos(0,0,FLOOR+.55,.8))),
+ Object.assign({id:'camino',label:'Il camino',title:'Il camino acceso',body:'Tra le braci luccica qualcosa di metallico, proprio dietro la fiamma. Toccarlo adesso vuol dire scottarsi.',check:{skill:'Percezione',dc:14},secretTitle:'Una chiave nel camino',secret:'Il luccichio è una chiave di ottone, con un violino inciso sull\'impugnatura.'},at(wpos(0,0,FLOOR+.55,.8))),
  Object.assign({id:'vetro',label:'Il vetro appannato',title:'Una scritta sul vetro',only:['elara'],body:'Sul vetro appannato compare una scritta che svanisce mentre la leggi: «Non fidatevi del maggiordomo». Decidi tu se dirlo agli altri.'},at(wpos(2,-.4,1.55,.15))),
  Object.assign({id:'graffi',label:'Graffi sul pavimento',title:'Graffi sul pavimento',only:['brann'],body:'Graffi a semicerchio davanti a questa libreria: lo scaffale è stato spostato, e più di una volta.'},at(wpos(1,.3,FLOOR+.02,.9)))
 ]};
@@ -317,53 +352,143 @@ function openRadial(h){
 }
 function closeRadial(){radial=null;rbExam.visible=rbTake.visible=rbFlag.visible=false}
 
-/* ---------- Pannello di dettaglio ---------- */
+/* ---------- Stato del personaggio (5e) ---------- */
+const live={};
+const S=()=>live[me.id]||(live[me.id]={hp:me.hp,slots:(me.slots||[]).slice(),res:(me.res||[]).map(r=>r[1])});
+const checks={};
+function ping(o){if(room$)room$.presence(Object.assign({pl:me.id,t:Date.now()},o)).catch(()=>{})}
+
+/* ---------- Barra di stato sempre visibile: PF, CA, slot e risorse ---------- */
+const hud=card(1.7,.36,1360);let hudKey='';
+function drawHud(){const P=me,L=S();const k=JSON.stringify([P.id,L]);if(k===hudKey)return;hudKey=k;
+  const{c,pw,ph}=hud.userData;c.clearRect(0,0,pw,ph);rr(c,4,4,pw-8,ph-8,40);c.fillStyle='rgba(18,11,7,.92)';c.fill();c.lineWidth=5;c.strokeStyle=P.color;c.stroke();
+  const x=40;c.textBaseline='middle';c.textAlign='left';c.fillStyle='#fbf1dc';c.font=`700 64px ${FB}`;c.fillText('PF',x,78);
+  const bx=x+100,bw=700,by=50,bh=56;rr(c,bx,by,bw,bh,28);c.fillStyle='#3a1a14';c.fill();const f=Math.max(0,Math.min(1,L.hp/P.hp));
+  if(L.hp>0){rr(c,bx,by,Math.max(bh,bw*f),bh,28);c.fillStyle=f>.5?'#4fae4a':f>.25?'#d89a28':'#d8433a';c.fill()}
+  c.fillStyle='#fff';c.textAlign='center';c.font=`700 50px ${FB}`;c.fillText(L.hp+' / '+P.hp,bx+bw/2,80);
+  c.textAlign='left';c.fillStyle='#fbf1dc';c.font=`700 64px ${FB}`;c.fillText('CA '+P.ac,bx+bw+44,78);
+  let xx=x;const y2=200;c.font=`600 52px ${FB}`;
+  const pips=(label,cur,max,col)=>{c.fillStyle='#c9b896';c.fillText(label,xx,y2);xx+=c.measureText(label).width+14;for(let i=0;i<max;i++){c.beginPath();c.arc(xx+20,y2,17,0,7);if(i<cur){c.fillStyle=col;c.fill()}else{c.lineWidth=5;c.strokeStyle=col;c.stroke()}xx+=46}xx+=30};
+  (P.slots||[]).forEach((m,i)=>pips((i+1)+'°',L.slots[i],m,'#8fb8ff'));
+  (P.res||[]).forEach((r,i)=>{if(r[1])pips(r[0],L.res[i],r[1],'#f0c060');else{c.fillStyle='#c9b896';c.fillText(r[0],xx,y2);xx+=c.measureText(r[0]).width+40}});
+  done(hud)}
+
+/* ---------- Dado d20 in 3D ---------- */
+const die=new THREE.Mesh(new THREE.IcosahedronGeometry(.15,0),new THREE.MeshStandardMaterial({color:0x8a1616,roughness:.35,metalness:.2,flatShading:true,emissive:0x2a0505,depthTest:false}));
+die.renderOrder=30;die.visible=false;scene.add(die);
+{const e=new THREE.LineSegments(new THREE.EdgesGeometry(die.geometry),new THREE.LineBasicMaterial({color:0xf0c060,depthTest:false}));e.renderOrder=31;die.add(e)}
+const dieRes=card(1.8,.42,1400);dieRes.renderOrder=32;
+let roll=null;
+function rollD20(label,m,dc,cb){const[y,p]=ypOf(fwd());const d=1+Math.floor(Math.random()*20);
+  roll={t:0,dur:1.4,yaw:y,pitch:Math.max(-12,Math.min(10,p)),d,m,tot:d+m,label,dc,cb,spin:new V3(8+Math.random()*12,8+Math.random()*12,4+Math.random()*8),shown:false};
+  die.visible=true;dieRes.visible=false;tag.visible=false}
+function showRoll(r){const{c,pw,ph}=dieRes.userData;c.clearRect(0,0,pw,ph);rr(c,4,4,pw-8,ph-8,44);c.fillStyle='rgba(18,11,7,.95)';c.fill();
+  const ok=r.dc==null?null:r.tot>=r.dc;c.lineWidth=6;c.strokeStyle=r.d===20?'#7fe07a':r.d===1?'#e0574a':'#d9a441';c.stroke();
+  c.beginPath();c.arc(150,ph/2,110,0,7);c.fillStyle=r.d===20?'#2f6b2c':r.d===1?'#7a1f18':'#5a1010';c.fill();
+  c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font=`700 130px ${FB}`;c.fillText(String(r.d),150,ph/2+6);
+  c.textAlign='left';c.fillStyle='#fbf1dc';fitLine(c,`${r.label}: ${r.d} ${fmt(r.m)} = ${r.tot}`,300,ph*.38,pw-340,84,`700 #px ${FB}`);
+  c.fillStyle=ok===true?'#8fe08a':ok===false?'#ff8a7a':'#c9b896';fitLine(c,r.d===20?'Venti naturale!':r.d===1?'Uno naturale…':ok===true?'Successo':ok===false?'Fallimento':'Il risultato va al master',300,ph*.76,pw-340,66,`600 #px ${FB}`);
+  done(dieRes);placeAt(dieRes,r.yaw,r.pitch-11,2.1);dieRes.visible=true;
+  ping({roll:{label:r.label,d:r.d,m:r.m,tot:r.tot}});if(r.cb)r.cb(ok)}
+function updateRoll(dt){if(!roll)return;roll.t+=dt;const k=Math.min(1,roll.t/roll.dur);
+  const base=dirOf(roll.yaw,roll.pitch).multiplyScalar(1.6);die.position.copy(base).add(new V3(0,Math.abs(Math.sin(k*Math.PI*3))*(1-k)*.22,0));
+  const s=(1-k)*(1-k);die.rotation.x+=roll.spin.x*s*dt;die.rotation.y+=roll.spin.y*s*dt;die.rotation.z+=roll.spin.z*s*dt;
+  if(k>=1&&!roll.shown){roll.shown=true;showRoll(roll)}
+  if(roll.shown&&roll.t>roll.dur+4){die.visible=dieRes.visible=false;roll=null}}
+
+/* ---------- Pannello di dettaglio, con prove che sbloccano indizi ---------- */
 const detail=card(2.4,1.6,1280);
 let detailHs=null,hintOn=false;
-const dbHint=button(.7,.23,'Indizio',()=>{hintOn=!hintOn;drawDetail()}),dbClose=button(.7,.23,'Chiudi',()=>closeDetail(),'main');
+const dbHint=button(.7,.23,'Indizio',()=>{hintOn=!hintOn;drawDetail()});
+const dbCheck=button(.86,.23,'Prova',()=>{const h=detailHs,key=me.id+':'+h.id;
+  rollD20(h.check.skill,skillMod(me,h.check.skill),h.check.dc,ok=>{checks[key]=ok?'ok':'ko';if(ok&&!seen.includes(h.id+'*'))seen.push(h.id+'*');if(detailHs===h){drawDetail();detailButtons()}})},'main');
+const dbClose=button(.7,.23,'Chiudi',()=>closeDetail());
 function drawDetail(){const h=detailHs,m=detail,{c,pw,ph}=m.userData;panelBg(m,!!h.only);const s=TS(),x=64,mw=pw-128;
+  const ck=h.check&&checks[me.id+':'+h.id];
   c.fillStyle='#f0c060';c.textAlign='left';c.textBaseline='alphabetic';fitLine(c,h.title,x,112,mw,96,`700 #px ${FT}`);let y=124;
   if(h.only){c.fillStyle='#c8a8ff';c.font=`700 ${Math.round(40*s)}px ${FB}`;c.fillText('Solo per te, '+me.name,x,y+38*s);y+=54*s}
   if(h.draw){c.save();rr(c,x,y+6,mw,380,18);c.clip();seed=5;parchment(c,pw,ph);c.restore();h.draw(c,x+20,y+16,mw-40,360);y+=410}
-  y=block(c,h.body,x,y+8,mw,ph-y-40-(hintOn&&h.hint?190*s:0),(h.draw?76:96)*s,500,'#fbf1dc');
+  const extra=(hintOn&&h.hint)||ck?200*s:0;
+  y=block(c,h.body,x,y+8,mw,ph-y-40-extra,(h.draw?76:90)*s,500,'#fbf1dc');
   if(hintOn&&h.hint)block(c,h.hint,x,y+12,mw,ph-y-30,76*s,500,'#ffb37a',true);
+  if(ck==='ok')block(c,h.secret,x,y+12,mw,ph-y-30,76*s,600,'#8fe08a');
+  if(ck==='ko')block(c,'Non noti nient\'altro.',x,y+12,mw,ph-y-30,72*s,500,'#c9b896',true);
   done(m)}
+function detailButtons(){const h=detailHs,list=[];
+  if(h.hint)list.push(dbHint);
+  if(h.check&&!checks[me.id+':'+h.id]){dbCheck.userData.label='Prova di '+h.check.skill;list.push(dbCheck)}
+  list.push(dbClose);[dbHint,dbCheck,dbClose].forEach(b=>b.visible=false);
+  const n=list.length;list.forEach((b,i)=>{placeRel(b,detail,(i-(n-1)/2)*.92,-.98);b.visible=true;drawButton(b)})}
 function openDetail(h){detailHs=h;hintOn=false;if(!seen.includes(h.id))seen.push(h.id);
-  const pitch=Math.max(-8,Math.min(12,h.pitch));placeAt(detail,h.yaw,pitch,2.45);drawDetail();detail.visible=true;
-  if(h.hint){placeRel(dbHint,detail,-.42,-.98);placeRel(dbClose,detail,.42,-.98);dbHint.visible=true;drawButton(dbHint)}else{placeRel(dbClose,detail,0,-.98);dbHint.visible=false}
-  dbClose.visible=true;drawButton(dbClose);tag.visible=false}
-function closeDetail(){detailHs=null;detail.visible=dbHint.visible=dbClose.visible=false}
+  const pitch=Math.max(-8,Math.min(12,h.pitch));placeAt(detail,h.yaw,pitch,2.45);drawDetail();detail.visible=true;detailButtons();tag.visible=false}
+function closeDetail(){detailHs=null;detail.visible=dbHint.visible=dbCheck.visible=dbClose.visible=false}
+const detailBtns=()=>[dbHint,dbCheck,dbClose].filter(b=>b.visible);
 
-/* ---------- 2. Zaino, indizi e scheda: guardando in basso ---------- */
+/* ---------- 2. Scheda, zaino, indizi e magia: guardando in basso ---------- */
 const down=card(2.0,1.3,1200);let downOpen=false,downTab=0;
-const TABS=['Indizi','Zaino','Scheda'];
-const tabs=TABS.map((n,i)=>button(.64,.22,n,()=>{downTab=i;drawDown()}));
-function drawDown(){const m=down,{c,pw,ph}=m.userData;panelBg(m);const s=TS(),x=60,mw=pw-120;let y=40;
+const tabs=['Scheda','Zaino','Indizi','Magia'].map((n,i)=>button(.6,.22,n,()=>{downTab=i;drawDown()}));
+const nTabs=()=>me.book?4:3;
+const bookOpen=button(1.0,.24,'Apri il libro',()=>openBook(),'main');
+function drawDown(){const m=down,{c,pw,ph}=m.userData;panelBg(m);const s=TS(),x=60,mw=pw-120,P=me,L=S();let y=40;
   tabs.forEach((b,i)=>{b.userData.style=i===downTab?'main':'plain';drawButton(b)});
   c.fillStyle='#f0c060';c.textAlign='left';c.textBaseline='alphabetic';
-  if(downTab===0){fitLine(c,'Indizi raccolti',x,y+70,mw,72,`700 #px ${FT}`);y+=96;
-    const list=seen.map(id=>SCENE.hotspots.find(h=>h.id===id).title);
-    block(c,list.length?list.map(t=>'•  '+t).join('\n'):'Ancora nessuno. Fissa un oggetto luminoso e scegli Esamina.',x,y,mw,ph-y-30,84*s,500,'#fbf1dc')}
-  else if(downTab===1){fitLine(c,'Zaino di '+me.name,x,y+70,mw,72,`700 #px ${FT}`);y+=96;
+  if(downTab===0){fitLine(c,P.name+', '+P.role+' di 3° livello',x,y+70,mw,70,`700 #px ${FT}`);y+=100;
+    c.fillStyle='#fbf1dc';fitLine(c,`PF ${L.hp}/${P.hp}   CA ${P.ac}   Competenza +2`,x,y+60,mw,64*s,`700 #px ${FB}`);y+=100;
+    const cw=mw/3;ABS.forEach((a,i)=>{const cx=x+(i%3)*cw,cy=y+Math.floor(i/3)*Math.round(92*s);c.fillStyle='#f0c060';c.font=`700 ${Math.round(62*s)}px ${FB}`;c.fillText(a,cx,cy+56);c.fillStyle='#fbf1dc';c.fillText(P.ab[i]+' ('+fmt(mod(P.ab[i]))+')',cx+Math.round(120*s),cy+56)});
+    y+=Math.round(200*s);block(c,'Abilità: '+P.prof.map(k=>k+' '+fmt(skillMod(P,k))).join(', '),x,y,mw,ph-y-24,64*s,500,'#c9b896')}
+  else if(downTab===1){fitLine(c,'Zaino di '+P.name,x,y+70,mw,72,`700 #px ${FT}`);y+=96;
     block(c,inv().map(it=>'•  '+it.name+(it.desc?', '+it.desc:'')).join('\n'),x,y,mw,ph-y-30,80*s,500,'#fbf1dc')}
-  else{fitLine(c,me.name+', '+me.role,x,y+70,mw,72,`700 #px ${FT}`);y+=110;
-    c.font=`600 ${Math.round(80*s)}px ${FB}`;me.stats.forEach(([k,v],i)=>{const yy=y+i*Math.round(118*s);c.fillStyle='#fbf1dc';c.textAlign='left';c.fillText(k,x,yy+60);c.textAlign='right';c.fillStyle='#f0c060';c.fillText(String(v),pw-x,yy+60);c.fillStyle='rgba(255,240,210,.15)';c.fillRect(x,yy+84*s,mw,2)})}
+  else if(downTab===2){fitLine(c,'Indizi raccolti',x,y+70,mw,72,`700 #px ${FT}`);y+=96;
+    const list=seen.map(id=>{const h=SCENE.hotspots.find(q=>q.id===id.replace('*',''));return id.endsWith('*')?h.secretTitle:h.title});
+    block(c,list.length?list.map(t=>'•  '+t).join('\n'):'Ancora nessuno. Fissa un oggetto luminoso e scegli Esamina.',x,y,mw,ph-y-30,80*s,500,'#fbf1dc')}
+  else{fitLine(c,P.book.title,x,y+70,mw,72,`700 #px ${FT}`);y+=100;const cm=abMod(P,P.cast);
+    block(c,`CD dei tiri salvezza ${8+2+cm}, attacco con incantesimo ${fmt(2+cm)}.\n`+(P.slots||[]).map((mx,i)=>`Slot di ${i+1}° livello: ${L.slots[i]} su ${mx}`).join('\n')+(P.res?'\n'+P.res.map((r,i)=>`${r[0]}: ${L.res[i]} su ${r[1]}`).join('\n'):''),x,y,mw,ph-y-30,70*s,500,'#fbf1dc')}
+  bookOpen.visible=downOpen&&downTab===3;if(bookOpen.visible)drawButton(bookOpen);
   done(m)}
 let downPinned=false,setPinned=false;
-function setDown(open,yaw,pitch){downOpen=open;downPinned=open&&pitch!=null;down.visible=open;tabs.forEach(b=>b.visible=open);
-  if(open){placeAt(down,yaw,pitch==null?-58:pitch,2.3);tabs.forEach((b,i)=>placeRel(b,down,(i-1)*.7,.82));drawDown();if(radial)closeRadial();tag.visible=false}}
+function setDown(open,yaw,pitch){downOpen=open;downPinned=open&&pitch!=null;down.visible=open;tabs.forEach((b,i)=>b.visible=open&&i<nTabs());if(!open)bookOpen.visible=false;
+  if(open){if(downTab>=nTabs())downTab=0;placeAt(down,yaw,pitch==null?-58:pitch,2.3);const n=nTabs();tabs.forEach((b,i)=>placeRel(b,down,(i-(n-1)/2)*.66,.82));placeRel(bookOpen,down,0,-.82);drawDown();if(radial)closeRadial();tag.visible=false}}
 
-/* ---------- 3. Messaggi del master: pergamena davanti allo sguardo ---------- */
-const scroll=card(2.0,1.1,1200);let scrollAway=0,scrollOn=false;
-const okBtn=button(.7,.23,'Ho capito',()=>closeScroll(),'main');
-function showMaster(text,yaw,pitch){const m=scroll,{c,pw,ph}=m.userData;c.clearRect(0,0,pw,ph);seed=11;c.save();rr(c,6,6,pw-12,ph-12,30);c.clip();parchment(c,pw,ph);c.restore();
+/* ---------- Libro degli incantesimi, adattato alla classe ---------- */
+const book=card(2.6,1.55,1400);let bookOn=false,bookI=0;
+const bkPrev=button(.56,.23,'Indietro',()=>{bookI=(bookI+me.book.spells.length-1)%me.book.spells.length;drawBook()});
+const bkNext=button(.56,.23,'Avanti',()=>{bookI=(bookI+1)%me.book.spells.length;drawBook()});
+const bkCast=button(.56,.23,'Lancia',()=>castSpell(),'main');
+const bkClose=button(.56,.23,'Chiudi',()=>closeBook());
+const bkBtns=[bkPrev,bkCast,bkNext,bkClose];
+bkPrev.userData.repeat=bkNext.userData.repeat=false;
+function drawBook(){const P=me,L=S(),sps=P.book.spells,spl=sps[bookI],{c,pw,ph}=book.userData,s=TS();
+  c.clearRect(0,0,pw,ph);c.save();rr(c,6,6,pw-12,ph-12,26);c.clip();seed=21;parchment(c,pw,ph);c.restore();
+  c.fillStyle='rgba(60,30,10,.35)';c.fillRect(pw*.42-3,30,6,ph-60);
+  const lx=50,lw=pw*.42-90;c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle='#6b1d14';fitLine(c,P.book.title,lx,86,lw,54,`700 #px ${FT}`);
+  const lvName=l=>l?l+'° livello':'Trucchetti';c.fillStyle='#3a2416';c.font=`700 ${Math.round(44*s)}px ${FB}`;
+  let y=150;const lv=spl.lv;c.fillText(lvName(lv)+(lv?`   slot ${L.slots[lv-1]}/${P.slots[lv-1]}`:''),lx,y);y+=20;
+  sps.filter(q=>q.lv===lv).forEach(q=>{y+=Math.round(64*s);if(q===spl){c.fillStyle='rgba(217,164,65,.45)';rr(c,lx-14,y-50*s,lw+20,66*s,12);c.fill()}c.fillStyle='#1d1008';fitLine(c,q.n,lx,y,lw,52*s,`${q===spl?700:500} #px ${FB}`)});
+  const rx=pw*.42+50,rw=pw-rx-50;c.fillStyle='#6b1d14';fitLine(c,spl.n,rx,96,rw,72,`700 #px ${FT}`);
+  c.fillStyle='#5a4030';fitLine(c,(spl.lv?spl.lv+'° livello':'Trucchetto')+' · '+spl.meta,rx,150,rw,44*s,`600 #px ${FB}`);
+  block(c,spl.text,rx,180,rw,ph-260,64*s,500,'#1d1008');
+  c.fillStyle='#7a6048';c.font=`500 40px ${FB}`;c.fillText('Pagina '+(bookI+1)+' di '+sps.length,rx,ph-50);
+  done(book)}
+function castSpell(){const P=me,L=S(),spl=P.book.spells[bookI];
+  if(!spl.lv){notify('Lanci '+spl.n);ping({cast:{n:spl.n,slot:0}});return}
+  let i=spl.lv-1;while(i<L.slots.length&&!L.slots[i])i++;
+  if(i>=L.slots.length){notify('Nessuno slot libero per '+spl.n);return}
+  L.slots[i]--;notify(`Lanci ${spl.n} (slot di ${i+1}° livello)`);ping({cast:{n:spl.n,slot:i+1}});drawBook()}
+function openBook(){if(!me.book)return;setDown(false);bookOn=true;const[y,p]=ypOf(fwd());placeAt(book,y,Math.max(-5,Math.min(8,p)),2.5);drawBook();book.visible=true;
+  bkBtns.forEach((b,i)=>{placeRel(b,book,(i-1.5)*.64,-.94);b.visible=true;drawButton(b)})}
+function closeBook(){bookOn=false;book.visible=false;bkBtns.forEach(b=>b.visible=false)}
+
+/* ---------- 3. Messaggi del master: pergamena, a volte con una prova da tirare ---------- */
+const scroll=card(2.0,1.1,1200);let scrollAway=0,scrollOn=false,scrollRoll=null;
+const okBtn=button(.9,.23,'Ho capito',()=>{const r=scrollRoll;closeScroll();if(r)rollD20(r.skill,skillMod(me,r.skill),r.dc==null?null:r.dc)},'main');
+function showMaster(text,yaw,pitch,rq){const m=scroll,{c,pw,ph}=m.userData;c.clearRect(0,0,pw,ph);seed=11;c.save();rr(c,6,6,pw-12,ph-12,30);c.clip();parchment(c,pw,ph);c.restore();
   c.fillStyle='#6b1d14';c.textAlign='left';c.textBaseline='alphabetic';fitLine(c,'Il master',64,100,pw-128,72,`700 #px ${FT}`);
-  block(c,text,64,130,pw-128,ph-160,92*TS(),600,'#1d1008');done(m);
+  block(c,text,64,130,pw-128,ph-160,88*TS(),600,'#1d1008');done(m);scrollRoll=rq||null;okBtn.userData.label=rq?'Tira '+rq.skill:'Ho capito';
   placeAt(scroll,yaw,Math.max(-10,Math.min(15,pitch)),2.4);placeRel(okBtn,scroll,0,-.7);drawButton(okBtn);scroll.visible=okBtn.visible=scrollOn=true;scrollAway=0;scroll.userData.dir=scroll.position.clone().normalize()}
 function closeScroll(){scroll.visible=okBtn.visible=scrollOn=false}
 
 /* ---------- 4. Pannelli ai bordi: impostazioni (destra) e gruppo (sinistra) ---------- */
-const setP=card(1.3,2.2,800),grpP=card(1.3,1.25,800);
+const setP=card(1.3,2.45,800),grpP=card(1.3,1.25,800);
 placeAt(setP,98,2,2.7);placeAt(grpP,-98,4,2.7);
 let simOn=true;
 const sbCenter=button(1.06,.24,'Ricentra la vista',()=>{recenter();notify('Vista ricentrata: davanti a te c\'è il camino')});
@@ -372,8 +497,9 @@ const sbSim=button(1.06,.24,()=>'Compagni simulati: '+(simOn?'sì':'no'),()=>{si
 const sbExit=button(1.06,.24,'Esci',()=>exit(),'main');
 const sbCal=button(1.06,.24,'Calibra il visore',()=>{if(vr)openCalib();else notify('La calibrazione serve solo nel cardboard')});
 const sbClose=button(1.06,.24,'Chiudi',()=>{if(setPinned)unpinSettings()});
-const setBtns=[sbCenter,sbCal,sbText,sbSim,sbExit,sbClose];
-setBtns.forEach((b,i)=>placeRel(b,setP,0,.75-i*.3));
+const sbRest=button(1.06,.24,'Riposo lungo',()=>{delete live[me.id];hudKey='';notify('Riposo lungo: punti ferita, slot e risorse ripristinati')});
+const setBtns=[sbCenter,sbCal,sbText,sbSim,sbRest,sbExit,sbClose];
+const layoutSet=()=>setBtns.forEach((b,i)=>placeRel(b,setP,0,.86-i*.28));layoutSet();
 function drawEdges(){let m=setP,u=m.userData;panelBg(m);u.c.fillStyle='#f0c060';u.c.textAlign='center';u.c.textBaseline='alphabetic';fitLine(u.c,'Impostazioni',u.pw/2,90,u.pw-80,58,`700 #px ${FT}`);done(m);setBtns.forEach(b=>drawButton(b));drawGroup()}
 let grpKey='';
 function drawGroup(){const rows=PLAYERS.map(p=>[p,p.id===me.id?'tu':[...realPeers.values()].some(r=>r.pl===p.id)?'collegato':simOn?'simulato':'assente']);const k=rows.map(r=>r[1]).join()+me.id+ts;if(k===grpKey)return;grpKey=k;
@@ -436,7 +562,7 @@ if(window.claude&&typeof window.claude.use==='function'){
         if(typeof s.pl==='string'&&PLAYERS.some(x=>x.id===s.pl)&&Number.isFinite(s.yaw)&&Number.isFinite(s.pitch))realPeers.set(p.peer,{pl:s.pl,yaw:s.yaw,pitch:s.pitch})});
       const n=realPeers.size;if(n)$('#peersNote').textContent=`Collegati adesso: ${n} ${n===1?'altra persona':'altre persone'}. I loro sguardi sostituiscono i compagni simulati.`;
     },()=>{});
-    r.on('master',msg=>{const t=msg&&msg.data&&msg.data.text;if(typeof t==='string'&&state==='play'){const[y,p]=ypOf(fwd());showMaster(t.slice(0,400),y,p)}},()=>{});
+    r.on('master',msg=>{const d=msg&&msg.data||{},t=d.text;if(typeof t==='string'&&state==='play'){const[y,p]=ypOf(fwd());const rq=d.roll&&typeof d.roll.skill==='string'&&SKILLS[d.roll.skill]?{skill:d.roll.skill,dc:Number.isFinite(d.roll.dc)?d.roll.dc:null}:null;showMaster(t.slice(0,400),y,p,rq)}},()=>{});
   }).catch(()=>{});
 }
 function sendPresence(yaw,pitch,now){
@@ -477,16 +603,17 @@ addEventListener('keydown',e=>{if(state==='menu')return;const s={ArrowLeft:[-10,
 const ray=new THREE.Raycaster();
 function buttonsActive(){
   if(calibOn)return calBtns;
-  if(downOpen)return tabs;
+  if(bookOn)return bkBtns;
+  if(downOpen)return tabs.concat([bookOpen]);
   if(scrollOn)return[okBtn];
-  if(detailHs)return dbHint.visible?[dbHint,dbClose]:[dbClose];
+  if(detailHs)return detailBtns();
   const b=setBtns.slice();if(radial)b.push(...[rbExam,rbTake,rbFlag].filter(x=>x.visible));return b;
 }
 function pick(dir){
   ray.set(new V3(0,0,0),dir.clone().normalize());
   const bs=buttonsActive().filter(b=>b.visible);const hit=ray.intersectObjects(bs,false)[0];
   if(hit)return{obj:hit.object,act:hit.object.userData.act,btn:true,dwell:.9,repeat:!!hit.object.userData.repeat};
-  if(calibOn||downOpen||scrollOn||detailHs||radial||customPano)return null;
+  if(calibOn||bookOn||downOpen||scrollOn||detailHs||radial||customPano||(roll&&!roll.shown))return null;
   let best=null,bd=1e9;
   SCENE.hotspots.forEach(h=>{if(!h.sprite.visible)return;const a=h.dir.angleTo(dir)/D2R;if(a<6.5&&a<bd){bd=a;best=h}});
   return best?{obj:best.sprite,hs:best,act:()=>openRadial(best),dwell:1.1}:null;
@@ -499,7 +626,7 @@ function fire$(t){unhover();locked=t.obj;dwell=0;t.act()}
 function updateGaze(dt){
   const f=fwd(),[gy,gp]=ypOf(f);
   // zaino: guardando in basso
-  if(!downOpen&&gp<-40&&!scrollOn&&!calibOn){unhover();setDown(true,gy)}else if(downOpen&&!downPinned&&gp>-26)setDown(false);
+  if(!downOpen&&gp<-40&&!scrollOn&&!calibOn&&!bookOn&&!roll){unhover();setDown(true,gy)}else if(downOpen&&!downPinned&&gp>-26)setDown(false);
   // la raggiera si chiude se lo sguardo si allontana
   if(radial){if(radial.hs.dir.angleTo(f)/D2R>24){radial.away+=dt;if(radial.away>.6)closeRadial()}else radial.away=0}
   if(scrollOn){if(scroll.userData.dir.angleTo(f)/D2R>38){scrollAway+=dt;if(scrollAway>1.4)closeScroll()}else scrollAway=0}
@@ -519,24 +646,24 @@ let remoteOn=false,focusBtn=null,padPrev={};
 function refresh(b){drawButton(b,(hover&&hover.obj===b)||b===focusBtn)}
 function setFocus(b){const o=focusBtn;focusBtn=b;if(o&&o!==b)refresh(o);if(b)refresh(b)}
 function overlayList(){
-  if(calibOn)return calBtns;if(scrollOn)return[okBtn];
-  if(detailHs)return dbHint.visible?[dbHint,dbClose]:[dbClose];
+  if(calibOn)return calBtns;if(bookOn)return bkBtns;if(scrollOn)return[okBtn];
+  if(detailHs)return detailBtns();
   if(radial)return[rbExam,rbTake,rbFlag].filter(b=>b.visible);
   if(setPinned)return setBtns;return null}
 function syncFocus(){if(!remoteOn)return;const L=overlayList();
   if(!L||downOpen){if(focusBtn)setFocus(null);return}
   if(!L.includes(focusBtn))setFocus(L[0]);else if(!focusBtn.userData.hot)refresh(focusBtn)}
-function pinSettings(){closeRadial();setPinned=true;const[y]=ypOf(fwd());placeAt(setP,y,0,2.5);setBtns.forEach((b,i)=>placeRel(b,setP,0,.75-i*.3))}
-function unpinSettings(){setPinned=false;placeAt(setP,98,2,2.7);setBtns.forEach((b,i)=>placeRel(b,setP,0,.75-i*.3))}
+function pinSettings(){closeRadial();setPinned=true;const[y]=ypOf(fwd());placeAt(setP,y,0,2.6);layoutSet()}
+function unpinSettings(){setPinned=false;placeAt(setP,98,2,2.7);layoutSet()}
 function remoteKey(k){
   if(state!=='play')return;remoteOn=true;
-  if(k==='back'){if(calibOn)closeCalib();else if(setPinned)unpinSettings();else if(downOpen)setDown(false);else if(detailHs)closeDetail();else if(radial)closeRadial();else if(scrollOn)closeScroll();else if(!vr)exit();return}
+  if(k==='back'){if(calibOn)closeCalib();else if(bookOn)closeBook();else if(setPinned)unpinSettings();else if(downOpen)setDown(false);else if(detailHs)closeDetail();else if(radial)closeRadial();else if(scrollOn)closeScroll();else if(!vr)exit();return}
   if(k==='sel'){
     if(hover){fire$(hover);return}
-    if(downOpen){setDown(false);return}
+    if(downOpen){if(downTab===3)openBook();else setDown(false);return}
     if(focusBtn){const b=focusBtn;if(!b.userData.repeat)locked=b;b.userData.act()}
     return}
-  if(downOpen){downTab=(downTab+(k==='down'?1:2))%3;drawDown();return}
+  if(downOpen){const n=nTabs();downTab=(downTab+(k==='down'?1:n-1))%n;drawDown();return}
   const L=overlayList();
   if(L&&L.length){let i=L.indexOf(focusBtn);i=(i+(k==='down'?1:L.length-1))%L.length;setFocus(L[i]);return}
   if(k==='down'){const[y]=ypOf(fwd());setDown(true,y,-12)}else pinSettings();
@@ -565,15 +692,15 @@ function enter(asVR){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,asVR?2.5:2));
   $('#menu').style.display='none';$('#hud').style.display='flex';canvas.style.cursor=asVR?'none':'grab';
   rets[0].style.display=asVR?'none':'block';rets[1].style.display=rets[2].style.display=asVR?'block':'none';
-  closeDetail();closeRadial();closeScroll();setDown(false);if(setPinned)unpinSettings();calibOn=false;calib.visible=false;calBtns.forEach(b=>b.visible=false);
+  closeDetail();closeRadial();closeScroll();closeBook();setDown(false);if(setPinned)unpinSettings();hudKey='';hud.position.copy(dirOf(0,-27).multiplyScalar(2.3));calibOn=false;calib.visible=false;calBtns.forEach(b=>b.visible=false);
   if(asVR&&!calibrated)setTimeout(()=>{if(state==='play'&&vr)openCalib()},1500);
   SCENE.hotspots.forEach(h=>h.sprite.visible=!h.only||h.only.includes(me.id));
   grpKey='';drawEdges();layout();
   setTimeout(()=>{if(state==='play'&&!gyroLive())toast(asVR?'Giroscopio non disponibile qui: trascina con il dito per guardarti intorno.':'Trascina per guardarti intorno. Fissa un punto luminoso, oppure toccalo.',4500)},1200);
-  clearTimeout(demoTimer);demoTimer=setTimeout(()=>{if(state==='play'&&!downOpen){const[y,p]=ypOf(fwd());showMaster('Un soffio gelido piega le fiamme del lampadario. Dietro di voi, la porta si è chiusa da sola.',y,p)}},12000);
+  clearTimeout(demoTimer);const demo=()=>{if(state!=='play')return;if(downOpen||detailHs||bookOn||calibOn||radial||roll||scrollOn){demoTimer=setTimeout(demo,4000);return}{const[y,p]=ypOf(fwd());showMaster('Un soffio gelido piega le fiamme del lampadario e la porta si chiude da sola. Fate una prova di Percezione.',y,p,{skill:'Percezione'})}};demoTimer=setTimeout(demo,12000);
 }
 function exit(){
-  state='menu';vr=false;closeDetail();closeRadial();closeScroll();setDown(false);if(setPinned)unpinSettings();tag.visible=note3.visible=false;clearTimeout(demoTimer);
+  state='menu';vr=false;closeDetail();closeRadial();closeScroll();closeBook();setDown(false);hud.visible=false;die.visible=dieRes.visible=false;roll=null;if(setPinned)unpinSettings();tag.visible=note3.visible=false;clearTimeout(demoTimer);
   try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
   try{wake&&wake.release()}catch(e){}
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -613,9 +740,11 @@ function frame(now){
   fireLight.intensity=1.25+Math.sin(t*9)*.12+Math.sin(t*23)*.08;fire.scale.y=1+Math.sin(t*11)*.06;
   flames.forEach((f,i)=>f.scale.y=1.7+Math.sin(t*12+i)*.2);
   SCENE.hotspots.forEach((h,i)=>{if(!hover||h.sprite!==hover.obj){const s=.42*(1+Math.sin(t*2.4+i)*.08);h.sprite.scale.set(s,s,1)}});
-  const showEdges=state==='play'&&!downOpen&&!calibOn;setP.visible=grpP.visible=showEdges;setBtns.forEach(b=>b.visible=showEdges);
+  const showEdges=state==='play'&&!downOpen&&!calibOn&&!bookOn;
+  updateRoll(dt);
+  hud.visible=state==='play'&&!downOpen&&!calibOn&&!bookOn&&!detailHs&&!scrollOn;if(hud.visible){drawHud();const[y,p]=ypOf(fwd());const want=dirOf(y,Math.max(-60,p-27)).multiplyScalar(2.3);hud.position.lerp(want,1-Math.exp(-dt*5));hud.lookAt(0,0,0)}setP.visible=grpP.visible=showEdges;setBtns.forEach(b=>b.visible=showEdges);
   if(state==='play'){pollPad();updateGaze(dt);syncFocus();if(Math.floor(now/1000)!==Math.floor((now-dt*1000)/1000))drawGroup()}
-  if(note3.visible){if(now>noteUntil)note3.visible=false;else{const[y,p]=ypOf(fwd());const want=dirOf(y,p-17).multiplyScalar(2.3);note3.position.lerp(want,1-Math.exp(-dt*6));note3.lookAt(0,0,0)}}
+  if(note3.visible){if(now>noteUntil)note3.visible=false;else{const[y,p]=ypOf(fwd());const want=dirOf(y,Math.min(70,p+19)).multiplyScalar(2.3);note3.position.lerp(want,1-Math.exp(-dt*6));note3.lookAt(0,0,0)}}
   updateMarkers(dt,now);
   const w=canvas.clientWidth,h=canvas.clientHeight;
   if(vr&&state==='play'){
