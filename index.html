@@ -104,7 +104,7 @@ let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^se
 
 /* ---------- Motore ---------- */
 const canvas=$('#gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('#err').firstElementChild.textContent='Questo browser non riesce ad avviare la grafica 3D (WebGL). Prova con Chrome o Safari aggiornati sul telefono.';$('#err').hidden=false;return}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.outputEncoding=THREE.sRGBEncoding;
 const scene=new THREE.Scene();
