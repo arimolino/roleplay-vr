@@ -69,6 +69,7 @@ input[type=file]{font-size:16px;margin:4px 0 10px;max-width:100%;color:var(--sof
       <li>Fissa un punto luminoso e scegli tra Esamina, Prendi e Segnala al master.</li>
       <li>Guarda in basso per aprire zaino, indizi raccolti e scheda.</li>
       <li>Ai bordi, a destra le impostazioni e a sinistra il gruppo.</li>
+      <li>Con un telecomando Bluetooth: giù apre lo zaino, su le impostazioni, su e giù scorrono le voci, il pulsante seleziona.</li>
       <li>La prima volta nel cardboard ti chiede di calibrare il visore: si rifà dalle impostazioni.</li>
     </ul>
     <fieldset><legend>Chi sei?</legend><div class="who" id="who"></div></fieldset>
@@ -287,7 +288,7 @@ function panelBg(m,priv){const{c,pw,ph}=m.userData;c.clearRect(0,0,pw,ph);rr(c,6
 const done=m=>{m.userData.t.needsUpdate=true};
 function button(wm,hm,label,act,style){const b=card(wm,hm,Math.round(512*wm/.62));b.userData.label=label;b.userData.style=style||'plain';b.userData.act=act;drawButton(b);return b}
 function drawButton(b,hot){const{c,pw,ph,label,style}=b.userData;c.clearRect(0,0,pw,ph);rr(c,5,5,pw-10,ph-10,(ph-10)/2);
-  c.fillStyle=style==='main'?(hot?'#f6c35c':'#d9a441'):(hot?'#4a3220':'#2c1d12');c.fill();c.lineWidth=5;c.strokeStyle=style==='main'?'#f6dc9c':'#d9a441';c.stroke();
+  c.fillStyle=style==='main'?(hot?'#f6c35c':'#d9a441'):(hot?'#4a3220':'#2c1d12');c.fill();c.lineWidth=hot?12:5;c.strokeStyle=hot?'#ffffff':style==='main'?'#f6dc9c':'#d9a441';c.stroke();b.userData.hot=!!hot;
   c.fillStyle=style==='main'?'#1d120a':'#fbf1dc';c.textAlign='center';c.textBaseline='middle';fitLine(c,typeof label==='function'?label():label,pw/2,ph/2+3,pw-60,ph*.5,`700 #px ${FB}`);done(b)}
 // etichette e notifiche
 const tag=card(1.3,.22,900);
@@ -348,8 +349,9 @@ function drawDown(){const m=down,{c,pw,ph}=m.userData;panelBg(m);const s=TS(),x=
   else{fitLine(c,me.name+', '+me.role,x,y+70,mw,72,`700 #px ${FT}`);y+=110;
     c.font=`600 ${Math.round(80*s)}px ${FB}`;me.stats.forEach(([k,v],i)=>{const yy=y+i*Math.round(118*s);c.fillStyle='#fbf1dc';c.textAlign='left';c.fillText(k,x,yy+60);c.textAlign='right';c.fillStyle='#f0c060';c.fillText(String(v),pw-x,yy+60);c.fillStyle='rgba(255,240,210,.15)';c.fillRect(x,yy+84*s,mw,2)})}
   done(m)}
-function setDown(open,yaw){downOpen=open;down.visible=open;tabs.forEach(b=>b.visible=open);
-  if(open){placeAt(down,yaw,-58,2.3);tabs.forEach((b,i)=>placeRel(b,down,(i-1)*.7,.82));drawDown();if(radial)closeRadial();tag.visible=false}}
+let downPinned=false,setPinned=false;
+function setDown(open,yaw,pitch){downOpen=open;downPinned=open&&pitch!=null;down.visible=open;tabs.forEach(b=>b.visible=open);
+  if(open){placeAt(down,yaw,pitch==null?-58:pitch,2.3);tabs.forEach((b,i)=>placeRel(b,down,(i-1)*.7,.82));drawDown();if(radial)closeRadial();tag.visible=false}}
 
 /* ---------- 3. Messaggi del master: pergamena davanti allo sguardo ---------- */
 const scroll=card(2.0,1.1,1200);let scrollAway=0,scrollOn=false;
@@ -361,7 +363,7 @@ function showMaster(text,yaw,pitch){const m=scroll,{c,pw,ph}=m.userData;c.clearR
 function closeScroll(){scroll.visible=okBtn.visible=scrollOn=false}
 
 /* ---------- 4. Pannelli ai bordi: impostazioni (destra) e gruppo (sinistra) ---------- */
-const setP=card(1.3,1.9,800),grpP=card(1.3,1.25,800);
+const setP=card(1.3,2.2,800),grpP=card(1.3,1.25,800);
 placeAt(setP,98,2,2.7);placeAt(grpP,-98,4,2.7);
 let simOn=true;
 const sbCenter=button(1.06,.24,'Ricentra la vista',()=>{recenter();notify('Vista ricentrata: davanti a te c\'è il camino')});
@@ -369,8 +371,9 @@ const sbText=button(1.06,.24,()=>'Testo: '+TEXT_SIZES[ts][0],()=>{ts=(ts+1)%3;tr
 const sbSim=button(1.06,.24,()=>'Compagni simulati: '+(simOn?'sì':'no'),()=>{simOn=!simOn;$('#sim').checked=simOn;drawButton(sbSim)});
 const sbExit=button(1.06,.24,'Esci',()=>exit(),'main');
 const sbCal=button(1.06,.24,'Calibra il visore',()=>{if(vr)openCalib();else notify('La calibrazione serve solo nel cardboard')});
-const setBtns=[sbCenter,sbCal,sbText,sbSim,sbExit];
-setBtns.forEach((b,i)=>placeRel(b,setP,0,.6-i*.3));
+const sbClose=button(1.06,.24,'Chiudi',()=>{if(setPinned)unpinSettings()});
+const setBtns=[sbCenter,sbCal,sbText,sbSim,sbExit,sbClose];
+setBtns.forEach((b,i)=>placeRel(b,setP,0,.75-i*.3));
 function drawEdges(){let m=setP,u=m.userData;panelBg(m);u.c.fillStyle='#f0c060';u.c.textAlign='center';u.c.textBaseline='alphabetic';fitLine(u.c,'Impostazioni',u.pw/2,90,u.pw-80,58,`700 #px ${FT}`);done(m);setBtns.forEach(b=>drawButton(b));drawGroup()}
 let grpKey='';
 function drawGroup(){const rows=PLAYERS.map(p=>[p,p.id===me.id?'tu':[...realPeers.values()].some(r=>r.pl===p.id)?'collegato':simOn?'simulato':'assente']);const k=rows.map(r=>r[1]).join()+me.id+ts;if(k===grpKey)return;grpKey=k;
@@ -466,8 +469,9 @@ canvas.addEventListener('pointerup',e=>{const d=downPt;downPt=null;if(!d||d.move
   if(vr){if(hover)fire$(hover);return}
   const r=canvas.getBoundingClientRect();const ndc=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   ray.setFromCamera(ndc,camM);const t=pick(ray.ray.direction);if(t)fire$(t)});
-addEventListener('keydown',e=>{if(state==='menu')return;const s={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key];if(s&&!gyroLive()){mYaw+=s[0];mPitch=Math.max(-85,Math.min(85,mPitch+s[1]))}
-  if(e.key==='Escape'){if(detailHs)closeDetail();else if(radial)closeRadial();else if(scrollOn)closeScroll();else exit()}if(e.key==='Enter'&&hover)fire$(hover)});
+addEventListener('keydown',e=>{if(state==='menu')return;const s={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key];
+  if(s&&!gyroLive()&&!vr){mYaw+=s[0];mPitch=Math.max(-85,Math.min(85,mPitch+s[1]));return}
+  const a=KEYMAP[e.key];if(a){e.preventDefault();remoteKey(a)}});
 
 /* ================= Sguardo e selezione ================= */
 const ray=new THREE.Raycaster();
@@ -490,12 +494,12 @@ function pick(dir){
 let hover=null,dwell=0,locked=null;
 const rets=[$('#retM'),$('#retL'),$('#retR')],C=2*Math.PI*14;
 rets.forEach(r=>{const p=r.querySelector('.pr');p.style.strokeDasharray=C;p.style.strokeDashoffset=C});
-function unhover(){if(!hover)return;if(hover.btn)drawButton(hover.obj);else hover.obj.scale.multiplyScalar(1/1.25);if(hover.hs)tag.visible=false;hover=null}
+function unhover(){if(!hover)return;const h=hover;hover=null;if(h.btn)refresh(h.obj);else h.obj.scale.multiplyScalar(1/1.25);if(h.hs)tag.visible=false}
 function fire$(t){unhover();locked=t.obj;dwell=0;t.act()}
 function updateGaze(dt){
   const f=fwd(),[gy,gp]=ypOf(f);
   // zaino: guardando in basso
-  if(!downOpen&&gp<-40&&!scrollOn&&!calibOn){unhover();setDown(true,gy)}else if(downOpen&&gp>-26)setDown(false);
+  if(!downOpen&&gp<-40&&!scrollOn&&!calibOn){unhover();setDown(true,gy)}else if(downOpen&&!downPinned&&gp>-26)setDown(false);
   // la raggiera si chiude se lo sguardo si allontana
   if(radial){if(radial.hs.dir.angleTo(f)/D2R>24){radial.away+=dt;if(radial.away>.6)closeRadial()}else radial.away=0}
   if(scrollOn){if(scroll.userData.dir.angleTo(f)/D2R>38){scrollAway+=dt;if(scrollAway>1.4)closeScroll()}else scrollAway=0}
@@ -508,6 +512,40 @@ function updateGaze(dt){
   rets.forEach(r=>{r.querySelector('.pr').style.strokeDashoffset=off;r.style.transform=hover?'scale(1.25)':''});
   sendPresence(gy,gp,performance.now());
 }
+
+
+/* ================= Telecomando Bluetooth (tastiera o gamepad): su, giù, seleziona, indietro ================= */
+let remoteOn=false,focusBtn=null,padPrev={};
+function refresh(b){drawButton(b,(hover&&hover.obj===b)||b===focusBtn)}
+function setFocus(b){const o=focusBtn;focusBtn=b;if(o&&o!==b)refresh(o);if(b)refresh(b)}
+function overlayList(){
+  if(calibOn)return calBtns;if(scrollOn)return[okBtn];
+  if(detailHs)return dbHint.visible?[dbHint,dbClose]:[dbClose];
+  if(radial)return[rbExam,rbTake,rbFlag].filter(b=>b.visible);
+  if(setPinned)return setBtns;return null}
+function syncFocus(){if(!remoteOn)return;const L=overlayList();
+  if(!L||downOpen){if(focusBtn)setFocus(null);return}
+  if(!L.includes(focusBtn))setFocus(L[0]);else if(!focusBtn.userData.hot)refresh(focusBtn)}
+function pinSettings(){closeRadial();setPinned=true;const[y]=ypOf(fwd());placeAt(setP,y,0,2.5);setBtns.forEach((b,i)=>placeRel(b,setP,0,.75-i*.3))}
+function unpinSettings(){setPinned=false;placeAt(setP,98,2,2.7);setBtns.forEach((b,i)=>placeRel(b,setP,0,.75-i*.3))}
+function remoteKey(k){
+  if(state!=='play')return;remoteOn=true;
+  if(k==='back'){if(calibOn)closeCalib();else if(setPinned)unpinSettings();else if(downOpen)setDown(false);else if(detailHs)closeDetail();else if(radial)closeRadial();else if(scrollOn)closeScroll();else if(!vr)exit();return}
+  if(k==='sel'){
+    if(hover){fire$(hover);return}
+    if(downOpen){setDown(false);return}
+    if(focusBtn){const b=focusBtn;if(!b.userData.repeat)locked=b;b.userData.act()}
+    return}
+  if(downOpen){downTab=(downTab+(k==='down'?1:2))%3;drawDown();return}
+  const L=overlayList();
+  if(L&&L.length){let i=L.indexOf(focusBtn);i=(i+(k==='down'?1:L.length-1))%L.length;setFocus(L[i]);return}
+  if(k==='down'){const[y]=ypOf(fwd());setDown(true,y,-12)}else pinSettings();
+}
+const KEYMAP={ArrowUp:'up',PageUp:'up',ArrowLeft:'up',ArrowDown:'down',PageDown:'down',ArrowRight:'down',Enter:'sel',' ':'sel',MediaPlayPause:'sel',Escape:'back',Backspace:'back',BrowserBack:'back'};
+function pollPad(){if(!navigator.getGamepads)return;let g=null;try{g=[...navigator.getGamepads()].find(x=>x)}catch(e){}if(!g)return;
+  const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes[1]||0;
+  const st={up:B(12)||ax<-.6,down:B(13)||ax>.6,sel:B(0),back:B(1)};
+  for(const k in st)if(st[k]&&!padPrev[k])remoteKey(k);padPrev=st}
 
 /* ================= Interfaccia della pagina ================= */
 let state='menu',vr=false;
@@ -527,7 +565,7 @@ function enter(asVR){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,asVR?2.5:2));
   $('#menu').style.display='none';$('#hud').style.display='flex';canvas.style.cursor=asVR?'none':'grab';
   rets[0].style.display=asVR?'none':'block';rets[1].style.display=rets[2].style.display=asVR?'block':'none';
-  closeDetail();closeRadial();closeScroll();setDown(false);calibOn=false;calib.visible=false;calBtns.forEach(b=>b.visible=false);
+  closeDetail();closeRadial();closeScroll();setDown(false);if(setPinned)unpinSettings();calibOn=false;calib.visible=false;calBtns.forEach(b=>b.visible=false);
   if(asVR&&!calibrated)setTimeout(()=>{if(state==='play'&&vr)openCalib()},1500);
   SCENE.hotspots.forEach(h=>h.sprite.visible=!h.only||h.only.includes(me.id));
   grpKey='';drawEdges();layout();
@@ -535,7 +573,7 @@ function enter(asVR){
   clearTimeout(demoTimer);demoTimer=setTimeout(()=>{if(state==='play'&&!downOpen){const[y,p]=ypOf(fwd());showMaster('Un soffio gelido piega le fiamme del lampadario. Dietro di voi, la porta si è chiusa da sola.',y,p)}},12000);
 }
 function exit(){
-  state='menu';vr=false;closeDetail();closeRadial();closeScroll();setDown(false);tag.visible=note3.visible=false;clearTimeout(demoTimer);
+  state='menu';vr=false;closeDetail();closeRadial();closeScroll();setDown(false);if(setPinned)unpinSettings();tag.visible=note3.visible=false;clearTimeout(demoTimer);
   try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
   try{wake&&wake.release()}catch(e){}
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -576,7 +614,7 @@ function frame(now){
   flames.forEach((f,i)=>f.scale.y=1.7+Math.sin(t*12+i)*.2);
   SCENE.hotspots.forEach((h,i)=>{if(!hover||h.sprite!==hover.obj){const s=.42*(1+Math.sin(t*2.4+i)*.08);h.sprite.scale.set(s,s,1)}});
   const showEdges=state==='play'&&!downOpen&&!calibOn;setP.visible=grpP.visible=showEdges;setBtns.forEach(b=>b.visible=showEdges);
-  if(state==='play'){updateGaze(dt);if(Math.floor(now/1000)!==Math.floor((now-dt*1000)/1000))drawGroup()}
+  if(state==='play'){pollPad();updateGaze(dt);syncFocus();if(Math.floor(now/1000)!==Math.floor((now-dt*1000)/1000))drawGroup()}
   if(note3.visible){if(now>noteUntil)note3.visible=false;else{const[y,p]=ypOf(fwd());const want=dirOf(y,p-17).multiplyScalar(2.3);note3.position.lerp(want,1-Math.exp(-dt*6));note3.lookAt(0,0,0)}}
   updateMarkers(dt,now);
   const w=canvas.clientWidth,h=canvas.clientHeight;
