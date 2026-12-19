@@ -632,7 +632,7 @@ function avatarFor(p){if(avatars[p.id])return avatars[p.id];
     if(!headBone)m.traverse(o=>{if(o.isBone&&!headBone&&/head/i.test(o.name))headBone=o});
     const mixer=new THREE.AnimationMixer(m),clip=THREE.AnimationClip.findByName(gl.animations,'Idle')||gl.animations[0];
     if(clip){const ac=mixer.clipAction(clip);ac.play();ac.time=Math.random()*clip.duration}
-    g.remove(fbk);g.add(m);Object.assign(g.userData,{fb:null,model:m,mixer,headBone});
+    g.remove(fbk);g.add(m);Object.assign(g.userData,{fb:null,model:m,mixer,headBone,headRest:headBone&&headBone.quaternion.clone(),look:null});
   }).catch(()=>{});
   return g}
 const _hw=new V3(),_q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_ax=new V3(),UPV=new V3(0,1,0);
@@ -643,10 +643,13 @@ function placeAvatar(p,k,dir,dt){const a=avatarFor(p),u=a.userData,side=k%2?-1:1
   const yaw=Math.atan2(tx,-tz),pitch=Math.max(-.5,Math.min(.5,Math.atan2(ty,Math.hypot(tx,tz))));
   // il corpo resta rivolto in avanti: gira solo la testa
   u.yaw=0;a.rotation.y=0;
+  // la testa riparte ogni volta dalla posa di base: senza questo la rotazione si sommava a ogni fotogramma
+  if(u.headBone&&u.headRest)u.headBone.quaternion.copy(u.headRest);
   if(u.mixer)u.mixer.update(dt);
-  if(u.headBone){let d=yaw-u.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));d=Math.max(-1.3,Math.min(1.3,d));
+  if(u.headBone){let d0=yaw-u.yaw;d0=Math.atan2(Math.sin(d0),Math.cos(d0));d0=Math.max(-1.3,Math.min(1.3,d0));
+    if(!u.look)u.look={d:d0,p:pitch};u.look.d+=(d0-u.look.d)*Math.min(1,dt*2.5);u.look.p+=(pitch-u.look.p)*Math.min(1,dt*2.5);const d=u.look.d;
     a.updateMatrixWorld(true);const hb=u.headBone;hb.parent.getWorldQuaternion(_q1);
-    _ax.set(Math.cos(yaw),0,Math.sin(yaw));_q2.setFromAxisAngle(_ax,pitch);_q3.setFromAxisAngle(UPV,-d);_q2.multiply(_q3);
+    _ax.set(Math.cos(d),0,Math.sin(d));_q2.setFromAxisAngle(_ax,u.look.p);_q3.setFromAxisAngle(UPV,-d);_q2.multiply(_q3);
     hb.quaternion.premultiply(_q1.clone().invert().multiply(_q2).multiply(_q1))}
   else if(u.fb){const hd=u.fb.userData.head;hd.getWorldPosition(_hw);hd.lookAt(_hw.sub(dir))}}
 
