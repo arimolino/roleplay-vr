@@ -69,6 +69,7 @@ input[type=file]{font-size:16px;margin:4px 0 10px;max-width:100%;color:var(--sof
       <li>Sotto lo sguardo c'è sempre la barra con punti ferita, CA, slot e risorse della classe.</li>
       <li>Ai bordi, a destra le impostazioni e a sinistra il gruppo.</li>
       <li>Con un telecomando Bluetooth: giù apre lo zaino, su le impostazioni, su e giù scorrono le voci, il pulsante seleziona.</li>
+      <li>Dalle impostazioni puoi mettere l'interfaccia «a comparsa»: barra, cerchi e pannelli spariscono e resta solo l'ambiente. Messaggi del master, prove e indizi compaiono comunque; impostazioni e gruppo tornano quando guardi ai lati. Su tastiera, il tasto H.</li>
       <li>La prima volta nel cardboard ti chiede di calibrare il visore: si rifà dalle impostazioni.</li>
     </ul>
     <fieldset><legend>Chi sei?</legend><div class="who" id="who"></div></fieldset>
@@ -371,7 +372,7 @@ function block(c,text,x,y,maxW,maxH,size,weight,color,italic){let f=size,ls;for(
 function fitLine(c,text,x,y,maxW,size,font){let f=size;do{c.font=font.replace('#',f);f*=.95}while(c.measureText(text).width>maxW&&f>12);c.fillText(text,x,y)}
 function panelBg(m,priv){const{c,pw,ph}=m.userData;c.clearRect(0,0,pw,ph);rr(c,6,6,pw-12,ph-12,36);c.fillStyle='rgba(22,14,9,.95)';c.fill();c.lineWidth=6;c.strokeStyle=priv?'#a77bf0':'#a07a35';c.stroke()}
 const done=m=>{m.userData.t.needsUpdate=true};
-function button(wm,hm,label,act,style){const b=card(wm,hm,Math.round(512*wm/.62));b.userData.label=label;b.userData.style=style||'plain';b.userData.act=act;drawButton(b);return b}
+function button(wm,hm,label,act,style){const b=card(wm,hm,Math.round(512*wm/.62));b.userData.label=label;b.userData.style=style||'plain';b.userData.act=act;b.renderOrder=21;drawButton(b);return b}
 function drawButton(b,hot){const{c,pw,ph,label,style}=b.userData;c.clearRect(0,0,pw,ph);rr(c,5,5,pw-10,ph-10,(ph-10)/2);
   c.fillStyle=style==='main'?(hot?'#f6c35c':'#d9a441'):(hot?'#4a3220':'#2c1d12');c.fill();c.lineWidth=hot?12:5;c.strokeStyle=hot?'#ffffff':style==='main'?'#f6dc9c':'#d9a441';c.stroke();b.userData.hot=!!hot;
   c.fillStyle=style==='main'?'#1d120a':'#fbf1dc';c.textAlign='center';c.textBaseline='middle';fitLine(c,typeof label==='function'?label():label,pw/2,ph/2+3,pw-60,ph*.5,`700 #px ${FB}`);done(b)}
@@ -538,9 +539,9 @@ function showMaster(text,yaw,pitch,rq){const m=scroll,{c,pw,ph}=m.userData;c.cle
 function closeScroll(){scroll.visible=okBtn.visible=scrollOn=false}
 
 /* ---------- 4. Pannelli ai bordi: impostazioni (destra) e gruppo (sinistra) ---------- */
-const setP=card(1.3,2.45,800),grpP=card(1.3,1.25,800);
+const setP=card(1.3,2.7,800),grpP=card(1.3,1.25,800);
 placeAt(setP,98,2,2.7);placeAt(grpP,-98,4,2.7);
-let simOn=true;
+let simOn=true,uiOn=true;try{uiOn=localStorage.getItem('rpvr-ui')!=='0'}catch(e){}
 let actx=null,musicOn=true,mGain=null;try{musicOn=localStorage.getItem('rpvr-music')!=='0'}catch(e){}
 const sbCenter=button(1.06,.24,'Ricentra la vista',()=>{recenter();notify('Vista ricentrata: davanti a te c\'è il braciere')});
 const sbText=button(1.06,.24,()=>'Testo: '+TEXT_SIZES[ts][0],()=>{ts=(ts+1)%3;try{localStorage.setItem('rpvr-ts',ts)}catch(e){}drawEdges();notify('Dimensione del testo: '+TEXT_SIZES[ts][0])});
@@ -549,9 +550,10 @@ const sbExit=button(1.06,.24,'Esci',()=>exit(),'main');
 const sbCal=button(1.06,.24,'Calibra il visore',()=>{if(vr)openCalib();else notify('La calibrazione serve solo nel cardboard')});
 const sbClose=button(1.06,.24,'Chiudi',()=>{if(setPinned)unpinSettings()});
 const sbMusic=button(1.06,.24,()=>'Musica: '+(musicOn?'sì':'no'),()=>{setMusic(!musicOn);notify(musicOn?'Musica accesa':'Musica spenta')});
+const sbUi=button(1.06,.24,()=>'Interfaccia: '+(uiOn?'sempre':'a comparsa'),()=>setUi(!uiOn));
 const sbRest=button(1.06,.24,'Riposo lungo',()=>{delete live[me.id];hudKey='';notify('Riposo lungo: punti ferita, slot e risorse ripristinati')});
-const setBtns=[sbCenter,sbCal,sbText,sbSim,sbMusic,sbRest,sbExit,sbClose];
-const layoutSet=()=>setBtns.forEach((b,i)=>placeRel(b,setP,0,.9-i*.255));layoutSet();
+const setBtns=[sbCenter,sbCal,sbText,sbUi,sbSim,sbMusic,sbRest,sbExit,sbClose];
+const layoutSet=()=>setBtns.forEach((b,i)=>placeRel(b,setP,0,.98-i*.262));layoutSet();
 function drawEdges(){let m=setP,u=m.userData;panelBg(m);u.c.fillStyle='#f0c060';u.c.textAlign='center';u.c.textBaseline='alphabetic';fitLine(u.c,'Impostazioni',u.pw/2,90,u.pw-80,58,`700 #px ${FT}`);done(m);setBtns.forEach(b=>drawButton(b));drawGroup()}
 let grpKey='';
 function drawGroup(){const rows=PLAYERS.map(p=>[p,p.id===me.id?'tu':[...realPeers.values()].some(r=>r.pl===p.id)?'collegato':simOn?'simulato':'assente']);const k=rows.map(r=>r[1]).join()+me.id+ts;if(k===grpKey)return;grpKey=k;
@@ -648,7 +650,7 @@ function updateMarkers(dt,now){
     }else{m.sprite.visible=false;hideA();return}
     m.cur.lerp(m.goal,1-Math.exp(-dt*2.2)).normalize();
     if(!customPano)placeAvatar(p,seat++,m.cur);else hideA();
-    m.sprite.position.copy(m.cur).multiplyScalar(4.1).add(new V3(0,-.14,0));m.sprite.visible=true;
+    m.sprite.position.copy(m.cur).multiplyScalar(4.1).add(new V3(0,-.14,0));m.sprite.visible=uiOn;
   });
 }
 
@@ -756,7 +758,7 @@ function syncFocus(){if(!remoteOn)return;const L=overlayList();
   if(!L.includes(focusBtn))setFocus(L[0]);else if(!focusBtn.userData.hot)refresh(focusBtn)}
 function pinSettings(){closeRadial();setPinned=true;const[y]=ypOf(fwd());placeAt(setP,y,0,2.6);layoutSet()}
 function unpinSettings(){setPinned=false;placeAt(setP,98,2,2.7);layoutSet()}
-function remoteKey(k){
+function remoteKey(k){if(k==='ui'){if(state==='play')setUi(!uiOn);return}
   if(state!=='play')return;remoteOn=true;
   if(k==='back'){if(calibOn)closeCalib();else if(bookOn)closeBook();else if(setPinned)unpinSettings();else if(downOpen)setDown(false);else if(detailHs)closeDetail();else if(radial)closeRadial();else if(scrollOn)closeScroll();else if(!vr)exit();return}
   if(k==='sel'){
@@ -769,7 +771,7 @@ function remoteKey(k){
   if(L&&L.length){let i=L.indexOf(focusBtn);i=(i+(k==='down'?1:L.length-1))%L.length;setFocus(L[i]);return}
   if(k==='down'){const[y]=ypOf(fwd());setDown(true,y,-12)}else pinSettings();
 }
-const KEYMAP={ArrowUp:'up',PageUp:'up',ArrowLeft:'up',ArrowDown:'down',PageDown:'down',ArrowRight:'down',Enter:'sel',' ':'sel',MediaPlayPause:'sel',Escape:'back',Backspace:'back',BrowserBack:'back'};
+const KEYMAP={h:'ui',H:'ui',i:'ui',I:'ui',ArrowUp:'up',PageUp:'up',ArrowLeft:'up',ArrowDown:'down',PageDown:'down',ArrowRight:'down',Enter:'sel',' ':'sel',MediaPlayPause:'sel',Escape:'back',Backspace:'back',BrowserBack:'back'};
 function pollPad(){if(!navigator.getGamepads)return;let g=null;try{g=[...navigator.getGamepads()].find(x=>x)}catch(e){}if(!g)return;
   const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes[1]||0;
   const st={up:B(12)||ax<-.6,down:B(13)||ax>.6,sel:B(0),back:B(1)};
@@ -782,6 +784,7 @@ who.innerHTML=PLAYERS.map(p=>`<button type="button" data-id="${p.id}" style="--c
 who.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me=PLAYERS.find(p=>p.id===b.dataset.id);who.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 $('#sim').addEventListener('change',e=>{simOn=e.target.checked;drawButton(sbSim)});
 function setMusic(on){musicOn=on;try{localStorage.setItem('rpvr-music',on?'1':'0')}catch(e){}$('#music').checked=on;drawButton(sbMusic);if(on&&state==='play')startMusic();else stopMusic()}
+function setUi(on){uiOn=on;try{localStorage.setItem('rpvr-ui',on?'1':'0')}catch(e){}drawButton(sbUi);notify(on?'Interfaccia sempre visibile':'Interfaccia a comparsa: guarda ai lati per impostazioni e gruppo')}
 $('#music').checked=musicOn;$('#music').addEventListener('change',e=>setMusic(e.target.checked));
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 $('#sensorNote').textContent=inFrame?'Dentro la pagina di Claude il giroscopio è bloccato: qui ti guardi intorno trascinando. Per il cardboard usa la pagina pubblicata su GitHub Pages.':'';
@@ -841,10 +844,11 @@ function frame(now){
   if(gyroLive()&&state!=='menu'){if(needCenter){needCenter=false;recenter()}head.quaternion.copy(deviceQuat())}else head.rotation.set(mPitch*D2R,-mYaw*D2R,0,'YXZ');
   const t=now/1000;
   updateRoom(t,dt);
-  SCENE.hotspots.forEach((h,i)=>{if(!hover||h.sprite!==hover.obj){const s=.42*(1+Math.sin(t*2.4+i)*.08);h.sprite.scale.set(s,s,1)}});
+  const _fw=fwd();
+  SCENE.hotspots.forEach((h,i)=>{const hv=hover&&h.sprite===hover.obj;if(!hv){const s=.42*(1+Math.sin(t*2.4+i)*.08);h.sprite.scale.set(s,s,1)}const o=uiOn||hv?1:(h.dir.angleTo(_fw)<.26?.55:0);h.sprite.material.opacity+=(o-h.sprite.material.opacity)*Math.min(1,dt*6)});
   const showEdges=state==='play'&&!downOpen&&!calibOn&&!bookOn;
   updateRoll(dt);
-  hud.visible=state==='play'&&!downOpen&&!calibOn&&!bookOn&&!detailHs&&!scrollOn;if(hud.visible){drawHud();const[y,p]=ypOf(fwd());const want=dirOf(y,Math.max(-60,p-27)).multiplyScalar(2.3);hud.position.lerp(want,1-Math.exp(-dt*5));hud.lookAt(0,0,0)}setP.visible=grpP.visible=showEdges;setBtns.forEach(b=>b.visible=showEdges);
+  hud.visible=uiOn&&state==='play'&&!downOpen&&!calibOn&&!bookOn&&!detailHs&&!scrollOn;if(hud.visible){drawHud();const[y,p]=ypOf(fwd());const want=dirOf(y,Math.max(-60,p-27)).multiplyScalar(2.3);hud.position.lerp(want,1-Math.exp(-dt*5));hud.lookAt(0,0,0)}const fy=ypOf(fwd())[0],sV=showEdges&&(uiOn||setPinned||Math.abs(fy-98)<32),gV=showEdges&&(uiOn||Math.abs(fy+98)<32);setP.visible=sV;grpP.visible=gV;setBtns.forEach(b=>b.visible=sV);
   if(state==='play'){pollPad();updateGaze(dt);syncFocus();if(Math.floor(now/1000)!==Math.floor((now-dt*1000)/1000))drawGroup()}
   if(note3.visible){if(now>noteUntil)note3.visible=false;else{const[y,p]=ypOf(fwd());const want=dirOf(y,Math.min(70,p+19)).multiplyScalar(2.3);note3.position.lerp(want,1-Math.exp(-dt*6));note3.lookAt(0,0,0)}}
   updateMarkers(dt,now);
