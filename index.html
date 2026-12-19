@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>RolePlay VR, biblioteca 360°</title>
 <meta name="claude:search" content="Prototipo di visore a 180 gradi per cardboard con il telefono, pensato per giocare di ruolo da seduti. Si esplora una biblioteca fantasy in visione stereo, si fissano gli oggetti luminosi per esaminarli, prenderli o segnalarli al master, e guardando in basso si aprono zaino, indizi e scheda del personaggio. Simile a un visore VR per Google Cardboard o a un tour virtuale.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,500&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#170f0a;--ink:#f1e6cf;--soft:#c9b896;--brass:#d9a441}
 *{box-sizing:border-box;min-width:0}
@@ -91,7 +89,7 @@ input[type=file]{font-size:16px;margin:4px 0 10px;max-width:100%;color:var(--sof
 </main>
 <div id="err" hidden><p>Non riesco a caricare il motore 3D. Controlla la connessione e ricarica la pagina.</p></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s);
