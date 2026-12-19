@@ -37,7 +37,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 details{margin:6px 0 12px;border-top:1px solid rgba(255,240,210,.15);padding-top:10px}
 summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:700}
 input[type=file]{font-size:16px;margin:4px 0 10px;max-width:100%;color:var(--soft)}
-#err[hidden]{display:none}#err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--bg)}
+#err[hidden]{display:none}
+#ringPad{margin:10px 0;min-height:120px;border:2px dashed var(--brass);border-radius:14px;display:grid;place-items:center;color:var(--soft);touch-action:none;user-select:none}
+#ringLog{margin:0;padding-left:22px;font-size:15px;color:var(--ink)}#err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--bg)}
 .ret{position:fixed;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;display:none}
 .ret circle{fill:none;stroke-width:3}
 .ret .dot{fill:#fff;stroke:#000;stroke-width:1}
@@ -85,6 +87,12 @@ input[type=file]{font-size:16px;margin:4px 0 10px;max-width:100%;color:var(--sof
       <p class="note">Un'immagine quadrata (1:1) viene mostrata a 180°, una larga il doppio dell'altezza (2:1) a 360°. Resta solo su questo dispositivo.</p>
       <input type="file" id="pano" accept="image/jpeg,image/png,image/webp">
       <button class="sub" id="backBtn" hidden>Torna al dungeon</button>
+    </details>
+    <details id="ringTest">
+      <summary>Prova il telecomando</summary>
+      <p class="note">Collega il telecomando al telefono via Bluetooth, apri questa sezione e premi un tasto alla volta: qui sotto compare cosa riceve la pagina.</p>
+      <div id="ringPad">Premi qui o usa il telecomando</div>
+      <ol id="ringLog"></ol>
     </details>
     <p class="note" id="sensorNote"></p>
   </section>
@@ -740,14 +748,20 @@ const fwd=()=>new V3(0,0,-1).applyQuaternion(head.quaternion);
 function recenter(){if(gyroLive()){head.quaternion.copy(deviceQuat());const[y]=ypOf(fwd());yawOff+=y*D2R}else{mYaw=0;mPitch=0}}
 
 let downPt=null;
-canvas.addEventListener('pointerdown',e=>{downPt={x:e.clientX,y:e.clientY,moved:0};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerdown',e=>{downPt={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),moved:0};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!downPt)return;const dx=e.clientX-downPt.x,dy=e.clientY-downPt.y;downPt.moved+=Math.abs(dx)+Math.abs(dy);downPt.x=e.clientX;downPt.y=e.clientY;
   const k=(vr?88:camM.fov)/(vr?innerHeight:canvas.clientHeight);
+  if(vr)return; // nel cardboard lo schermo lo tocca solo un telecomando ad anello: niente rotazione della vista
   if(gyroLive())yawOff+=dx*k*D2R;else{mYaw-=dx*k;mPitch=Math.max(-85,Math.min(85,mPitch+dy*k))}});
-canvas.addEventListener('pointerup',e=>{const d=downPt;downPt=null;if(!d||d.moved>10||state==='menu')return;
-  if(vr){if(hover)fire$(hover);return}
+canvas.addEventListener('pointerup',e=>{const d=downPt;downPt=null;if(!d||state==='menu')return;
+  // Telecomandi ad anello (tipo TikTok): simulano scorrimenti e tocchi sullo schermo
+  if(vr){const sx=e.clientX-d.x0,sy=e.clientY-d.y0,ax=Math.abs(sx),ay=Math.abs(sy);
+    if(Math.max(ax,ay)>40){if(ay>=ax)remoteKey(sy<0?'up':'down');else remoteKey(sx<0?'up':'down')}
+    else if(d.moved<=10||performance.now()-d.t0<350)remoteKey('sel');return}
+  if(d.moved>10)return;
   const r=canvas.getBoundingClientRect();const ndc=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   ray.setFromCamera(ndc,camM);const t=pick(ray.ray.direction);if(t)fire$(t)});
+let wheelT=0;addEventListener('wheel',e=>{if(state!=='play'||!vr)return;const n=performance.now();if(n-wheelT<250)return;wheelT=n;remoteKey(e.deltaY>0?'down':'up')},{passive:true});
 addEventListener('keydown',e=>{if(state==='menu')return;const s={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key];
   if(s&&!gyroLive()&&!vr){mYaw+=s[0];mPitch=Math.max(-85,Math.min(85,mPitch+s[1]));return}
   const a=KEYMAP[e.key];if(a){e.preventDefault();remoteKey(a)}});
@@ -821,7 +835,7 @@ function remoteKey(k){if(k==='ui'){if(state==='play')setUi(!uiOn);return}
   if(L&&L.length){let i=L.indexOf(focusBtn);i=(i+(k==='down'?1:L.length-1))%L.length;setFocus(L[i]);return}
   if(k==='down'){const[y]=ypOf(fwd());setDown(true,y,-12)}else pinSettings();
 }
-const KEYMAP={h:'ui',H:'ui',i:'ui',I:'ui',ArrowUp:'up',PageUp:'up',ArrowLeft:'up',ArrowDown:'down',PageDown:'down',ArrowRight:'down',Enter:'sel',' ':'sel',MediaPlayPause:'sel',Escape:'back',Backspace:'back',BrowserBack:'back'};
+const KEYMAP={AudioVolumeUp:'up',AudioVolumeDown:'down',MediaTrackPrevious:'up',MediaTrackNext:'down',h:'ui',H:'ui',i:'ui',I:'ui',ArrowUp:'up',PageUp:'up',ArrowLeft:'up',ArrowDown:'down',PageDown:'down',ArrowRight:'down',Enter:'sel',' ':'sel',MediaPlayPause:'sel',Escape:'back',Backspace:'back',BrowserBack:'back'};
 function pollPad(){if(!navigator.getGamepads)return;let g=null;try{g=[...navigator.getGamepads()].find(x=>x)}catch(e){}if(!g)return;
   const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes[1]||0;
   const st={up:B(12)||ax<-.6,down:B(13)||ax>.6,sel:B(0),back:B(1)};
@@ -862,6 +876,14 @@ function exit(){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   $('#menu').style.display='';$('#hud').style.display='none';rets.forEach(r=>r.style.display='none');$('#rotate').style.display='none';canvas.style.cursor='grab';layout();
 }
+// Prova del telecomando: registra tasti, tocchi, scorrimenti e rotella
+{const log=$('#ringLog'),pad=$('#ringPad'),rt=$('#ringTest');let pd=null;
+ const add=t=>{if(!rt.open)return;const li=document.createElement('li');li.textContent=t;log.prepend(li);while(log.children.length>10)log.lastChild.remove()};
+ addEventListener('keydown',e=>{if(state==='menu'&&rt.open){e.preventDefault();add('Tasto: '+(e.key===' '?'Spazio':e.key)+(KEYMAP[e.key]?' → '+({up:'su',down:'giù',sel:'seleziona',back:'indietro',ui:'interfaccia'})[KEYMAP[e.key]]:' (non usato)'))}});
+ pad.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:performance.now()};pad.setPointerCapture(e.pointerId)});
+ pad.addEventListener('pointerup',e=>{if(!pd)return;const sx=e.clientX-pd.x,sy=e.clientY-pd.y,ax=Math.abs(sx),ay=Math.abs(sy);
+   add(Math.max(ax,ay)>40?('Scorrimento '+(ay>=ax?(sy<0?'verso l\'alto → su':'verso il basso → giù'):(sx<0?'a sinistra → su':'a destra → giù'))):'Tocco → seleziona');pd=null});
+ pad.addEventListener('wheel',e=>{e.preventDefault();add('Rotella '+(e.deltaY>0?'giù → giù':'su → su'))},{passive:false})}
 $('#vrBtn').addEventListener('click',()=>enter(true));
 $('#flatBtn').addEventListener('click',()=>enter(false));
 $('#exitBtn').addEventListener('click',exit);
