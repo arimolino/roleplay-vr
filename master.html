@@ -142,7 +142,7 @@ const SCENES={biblioteca:{title:'La biblioteca sotto la torre',hotspots:[
 const SKILLS=['Acrobazia','Addestrare animali','Arcano','Atletica','Furtività','Indagare','Inganno','Intimidire','Intrattenere','Intuizione','Medicina','Natura','Percezione','Persuasione','Rapidità di mano','Religione','Storia','Sopravvivenza'];
 
 /* ---------- Stato della console ---------- */
-const st={};PLAYERS.forEach(p=>st[p.id]={hp:p.hp,tmp:0,ds:[0,0],slots:p.slots.slice(),inv:p.inv.slice(),on:false,yaw:null,pitch:null,hand:0,look:'—'});
+const st={};PLAYERS.forEach(p=>st[p.id]={hp:p.hp,ac:p.ac,eq:{},tmp:0,ds:[0,0],slots:p.slots.slice(),inv:p.inv.slice(),on:false,yaw:null,pitch:null,hand:0,look:'—'});
 let scene='biblioteca';
 const vis={};                              // chi vede ogni punto: 'none' | 'all' | [id giocatori]
 const searches=new Map();                  // ricerche in attesa del tiro: sid -> {zone,skill}
@@ -177,6 +177,7 @@ function onPeers(ch){
     const t=s.st;if(t&&typeof t==='object'){if(Number.isFinite(t.hp))S.hp=Math.max(0,t.hp|0);if(Number.isFinite(t.tmp))S.tmp=Math.max(0,t.tmp|0);
       if(Array.isArray(t.ds)&&t.ds.length===2)S.ds=t.ds.map(v=>Math.max(0,Math.min(3,v|0)));
       if(Array.isArray(t.slots))S.slots=t.slots.map(v=>Math.max(0,v|0)).slice(0,9);
+      if(Number.isFinite(t.ac))S.ac=t.ac|0;if(t.eq&&typeof t.eq==='object'){S.eq={};['main','off','armor','acc'].forEach(k=>{if(typeof t.eq[k]==='string')S.eq[k]=t.eq[k].slice(0,60)})}
       if(Array.isArray(t.inv))S.inv=t.inv.filter(x=>typeof x==='string').map(x=>x.slice(0,60)).slice(0,60)}
     if(Number.isFinite(s.hand)&&s.hand!==lastHand[id]){if(lastHand[id]!==undefined||Date.now()-s.hand<15000){S.hand=Date.now();addFeed({kind:'hand',pl:id})}lastHand[id]=s.hand}
     const pg=s.ping;if(pg&&typeof pg==='object'&&Number.isFinite(pg.t)&&pg.t!==lastPing[id]){const h=hsOf().find(x=>x.id===pg.hs);if(h&&lastPing[id]!==undefined||h&&Date.now()-pg.t<15000)addFeed({kind:'ping',pl:id,txt:h.label});lastPing[id]=pg.t}
@@ -206,7 +207,7 @@ function renderPlayers(){const box=$('#players');box.textContent='';
     const card=el('div',{cls:'card pg'+(S.on?'':' off')+(open?' open':'')},
       el('span',{cls:'dot',style:'background:'+p.color}),
       el('span',{cls:'nm'},p.name+' ',el('span',{cls:'cls'},p.role),S.hand?[' ',el('span',{cls:'hand',title:'Segna come gestita',on:{click:()=>{S.hand=0;renderPlayers()}}},'✋ chiede la parola')]:null),
-      el('span',null,'CA '+p.ac),
+      el('span',null,'CA '+S.ac),
       el('div',{cls:'bar'},el('i',{style:'width:'+w+'%'}),el('b',{style:'width:'+tw+'%'})),
       el('div',{cls:'row'},el('span',null,'PF '+hp+'/'+p.hp),S.tmp?el('span',null,'+'+S.tmp+' temp'):null,slots?el('span',null,slots):null,
         (hp===0||S.ds[0]||S.ds[1])?el('span',null,'☠ ✔'+S.ds[0]+' ✖'+S.ds[1]):null,el('span',null,S.on?'👁 '+S.look:'non collegato')),
@@ -306,12 +307,13 @@ $('#search').addEventListener('click',startSearch);
 
 /* ---------- Oggetti ---------- */
 function renderItems(){const box=$('#v-oggetti');box.textContent='';
-  PLAYERS.forEach(p=>{const S=st[p.id];const name=el('input',{placeholder:'Nome dell\'oggetto',maxlength:60}),desc=el('textarea',{rows:2,placeholder:'Descrizione (la legge il giocatore)',maxlength:300});
+  PLAYERS.forEach(p=>{const S=st[p.id];const type=el('select',null,['oggetto','arma','armatura','scudo','accessorio','consumabile'].map(t=>el('option',{value:t},t))),eff=el('input',{placeholder:'Effetto: +1 CA, 1d8 taglienti, due mani…',maxlength:40,style:'flex:1'});
+    const name=el('input',{placeholder:'Nome dell\'oggetto',maxlength:60}),desc=el('textarea',{rows:2,placeholder:'Descrizione (la legge il giocatore)',maxlength:300});
     box.append(el('div',{cls:'card',id:'z-'+p.id},el('div',{cls:'nm'},el('span',{cls:'dot',style:'display:inline-block;margin-right:6px;background:'+p.color}),p.name+' ',el('span',{cls:'cls'},S.on?'collegato':'non collegato')),
-      el('div',{cls:'zl'},S.inv.map(n=>el('div',null,el('span',null,n),el('button',{cls:'no',on:{click:()=>{if(send({take:{pl:p.id,name:n}})){S.inv=S.inv.filter(x=>x!==n);renderItems();toast('Tolto a '+p.name+': '+n)}}}},'Togli')))),
-      el('div',{cls:'give'},name,desc,el('div',{cls:'muted'},'Modello 3D: per ora quello generico; la scelta del modello arriva dopo.'),
+      el('div',{cls:'zl'},S.inv.map(n=>el('div',null,el('span',null,n,Object.values(S.eq).includes(n)?el('span',{cls:'muted'},' · equipaggiato'):null),el('button',{cls:'no',on:{click:()=>{if(send({take:{pl:p.id,name:n}})){S.inv=S.inv.filter(x=>x!==n);renderItems();toast('Tolto a '+p.name+': '+n)}}}},'Togli')))),
+      el('div',{cls:'give'},name,desc,el('div',{style:'display:flex;gap:6px;align-items:center;font-size:12px'},'Tipo',type,eff),el('div',{cls:'muted'},'Modello 3D: per ora quello generico; la scelta del modello arriva dopo.'),
         el('button',{cls:'ok',on:{click:()=>{const n=name.value.trim();if(!n){toast('Dai un nome all\'oggetto');return}
-          if(send({give:{pl:p.id,name:n,desc:desc.value.trim()}})){S.inv.push(n);renderItems();toast('Dato a '+p.name+': '+n)}}}},'＋ Dai a '+p.name))))})}
+          if(send({give:{pl:p.id,name:n,desc:desc.value.trim(),t:type.value,eff:eff.value.trim()}})){S.inv.push(n);renderItems();toast('Dato a '+p.name+': '+n)}}}},'＋ Dai a '+p.name))))})}
 
 /* ---------- Iniziativa ---------- */
 function renderIni(){const order=ini.slice().sort((a,b)=>b.init-a.init);if(turn>=order.length)turn=0;
