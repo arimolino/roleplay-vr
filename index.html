@@ -720,21 +720,21 @@ const ITEM_DESC={'Spada lunga':'Lama dritta, ben bilanciata. Danni 1d8 taglienti
   'Bastone ritorto':'Legno contorto attorno a una gemma viola che pulsa piano.','Borsa di componenti':'Borsa di cuoio piena di scomparti: polveri, piume, frammenti di pietra.',
   'Pietra fortunata':'Un ciottolo levigato da stringere quando si è nervosi. Forse porta fortuna, forse no.'};
 const itemDesc=it=>it.desc||ITEM_DESC[it.name]||'Nessuna descrizione.';
-const inspP=card(1.5,1.75,900);inspP.renderOrder=18;let insp=null;
+const inspP=card(3.0,2.2,1700);inspP.renderOrder=18;let insp=null;
 const inspClose=button(.7,.23,'Chiudi',()=>closeInspect(),'main');
 function openInspect(it){closeInspect();const[y,p]=ypOf(fwd());placeAt(inspP,y,Math.max(-8,Math.min(12,p)),2.4);
-  const{c,pw,ph}=inspP.userData,s=TS();panelBg(inspP);c.fillStyle='#f0c060';c.textAlign='center';c.textBaseline='alphabetic';fitLine(c,it.name,pw/2,84,pw-80,60,`700 #px ${FT}`);
-  c.strokeStyle='rgba(160,122,53,.5)';c.lineWidth=3;c.beginPath();c.moveTo(60,ph*.56);c.lineTo(pw-60,ph*.56);c.stroke();
-  block(c,itemDesc(it),56,ph*.58,pw-112,ph*.3,58*s,500,'#fbf1dc');
-  c.fillStyle='#8a7a60';c.textAlign='center';c.font=`500 ${Math.round(32*s)}px ${FB}`;c.fillText('frecce: gira l\'oggetto · centrale: chiudi',pw/2,ph-24);done(inspP);
+  const{c,pw,ph}=inspP.userData,s=TS();panelBg(inspP);c.fillStyle='#f0c060';c.textAlign='center';c.textBaseline='alphabetic';fitLine(c,it.name,pw/2,96,pw-120,76,`700 #px ${FT}`);
+  c.strokeStyle='rgba(160,122,53,.5)';c.lineWidth=3;c.beginPath();c.moveTo(60,ph*.7);c.lineTo(pw-60,ph*.7);c.stroke();
+  block(c,itemDesc(it),90,ph*.72,pw-180,ph*.2,64*s,500,'#fbf1dc');
+  c.fillStyle='#8a7a60';c.textAlign='center';c.font=`500 ${Math.round(38*s)}px ${FB}`;c.fillText('frecce: gira l\'oggetto · centrale: chiudi',pw/2,ph-24);done(inspP);
   // l'oggetto viene centrato e ridimensionato perché stia nella metà alta del pannello
   const m=itemMesh(it.name),bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new V3()),ctr=bb.getCenter(new V3());m.position.copy(ctr).multiplyScalar(-1);
-  const o=new THREE.Group();o.add(m);o.scale.setScalar(.62/Math.max(sz.x,sz.y,sz.z,.05));o.traverse(x=>x.renderOrder=x.isGroup?0:19);scene.add(o);
-  insp={it,obj:o,ry:0,rx:0,cy:0,cx:0};inspP.visible=true;placeRel(inspClose,inspP,0,-1.02);drawButton(inspClose);inspClose.visible=true;tag.visible=false;setFocus(inspClose)}
+  const o=new THREE.Group();o.add(m);o.scale.setScalar(1.12/Math.max(sz.x,sz.y,sz.z,.05));o.traverse(x=>x.renderOrder=x.isGroup?0:19);scene.add(o);
+  insp={it,obj:o,ry:0,rx:0,cy:0,cx:0};inspP.visible=true;placeRel(inspClose,inspP,0,-1.25);drawButton(inspClose);inspClose.visible=true;tag.visible=false;setFocus(inspClose)}
 function closeInspect(){if(!insp)return;scene.remove(insp.obj);insp=null;inspP.visible=inspClose.visible=false}
 function turnInspect(k){if(!insp)return;if(k==='left')insp.ry-=Math.PI/4;else if(k==='right')insp.ry+=Math.PI/4;else if(k==='up')insp.rx=Math.max(-Math.PI/2,insp.rx-Math.PI/6);else if(k==='down')insp.rx=Math.min(Math.PI/2,insp.rx+Math.PI/6)}
 function updateInspect(dt){if(!insp)return;const k=1-Math.exp(-dt*8);insp.cy+=(insp.ry-insp.cy)*k;insp.cx+=(insp.rx-insp.cx)*k;
-  const o=insp.obj;placeRel(o,inspP,0,.36);o.position.addScaledVector(new V3(0,0,1).applyQuaternion(inspP.quaternion),.15);
+  const o=insp.obj;placeRel(o,inspP,0,.2);o.position.addScaledVector(new V3(0,0,1).applyQuaternion(inspP.quaternion),.15);
   o.quaternion.copy(inspP.quaternion);o.rotateX(insp.cx);o.rotateY(insp.cy)}
 
 /* ---------- Finestra a elenco: azioni su un oggetto o verso un compagno ---------- */
