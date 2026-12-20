@@ -441,14 +441,22 @@ const ITEM_DB={'Spada lunga':{t:'arma',dmg:'1d8',typ:'taglienti',note:'versatile
   'Bastone ritorto':{t:'arma',dmg:'1d6',typ:'contundenti',note:'versatile 1d8 · focus arcano'},
   'Scudo di quercia':{t:'scudo',ac:2},'Scudo con emblema':{t:'scudo',ac:2,note:'porta il simbolo della sua fede'},
   'Cotta di maglia':{t:'armatura',base:16,dex:0,kind:'pesante'},'Armatura di cuoio':{t:'armatura',base:11,dex:9,kind:'leggera'},
-  'Torcia':{t:'oggetto',hand:1,note:'luce 6 m + 6 m fioca'},'Candela':{t:'oggetto',hand:1,note:'luce 1,5 m'},'Simbolo sacro':{t:'accessorio',note:'focus divino'},'Pietra fortunata':{t:'accessorio',note:'portafortuna'},'Pozione di cura':{t:'consumabile'}};
+  'Torcia':{t:'oggetto',hand:1,note:'luce 6 m + 6 m fioca'},'Candela':{t:'oggetto',hand:1,note:'luce 1,5 m'},'Simbolo sacro':{t:'accessorio',note:'focus divino'},'Pietra fortunata':{t:'accessorio',note:'portafortuna'},'Pozione di cura':{t:'consumabile',heal:'2d4+2'}};
 const TYPES=['arma','armatura','scudo','accessorio','consumabile','oggetto'];
 const EQ0={aldric:{main:'Spada lunga',off:'Scudo di quercia',armor:'Cotta di maglia'},elara:{main:'Bastone di frassino'},brann:{main:'Pugnale',armor:'Armatura di cuoio'},
   sira:{main:'Mazza',off:'Scudo con emblema',armor:'Cotta di maglia',acc:'Simbolo sacro'},nyx:{main:'Bastone ritorto',acc:'Pietra fortunata'}};
 PLAYERS.forEach(p=>{p.eq0=EQ0[p.id]||{};Object.values(p.eq0).forEach(n=>{if(!p.inv.includes(n))p.inv.push(n)});p.unarm=p.id==='nyx'?13:10;p.duel=p.id==='aldric'});
+// catalogo del master (arriva con la sua presenza): ha la precedenza sui dati scritti qui
+let CAT={};
+const DICE=/^(\d{1,2}d(4|6|8|10|12|20)([+-]\d{1,2})?|\d{1,2})$/;
+function cleanDef(d){if(!d||typeof d!=='object')return null;const o={};if(TYPES.includes(d.t))o.t=d.t;else return null;
+  if(typeof d.dmg==='string'&&DICE.test(d.dmg))o.dmg=d.dmg;if(typeof d.vers==='string'&&DICE.test(d.vers))o.vers=d.vers;if(typeof d.heal==='string'&&DICE.test(d.heal))o.heal=d.heal;
+  if(typeof d.typ==='string')o.typ=d.typ.slice(0,20);['two','fin','thrown','hand','ranged'].forEach(k=>{if(d[k])o[k]=1});
+  ['mag','base','dex','acB','ac'].forEach(k=>{if(Number.isFinite(d[k]))o[k]=Math.max(-5,Math.min(30,d[k]|0))});
+  if(typeof d.note==='string')o.note=d.note.slice(0,60);if(typeof d.desc==='string')o.desc=d.desc.slice(0,400);return o}
 // tipo e valori di un oggetto: catalogo + ciò che ha scritto il master («+1 CA», «1d8 taglienti», «due mani»)
-function itemInfo(it){const o=Object.assign({t:'oggetto'},ITEM_DB[it.name]||{});const m=it.meta;
-  if(m&&typeof m==='object'){if(TYPES.includes(m.t))o.t=m.t;const e=String(m.eff||'');let r;
+function itemInfo(it){const m=it.meta;const o=Object.assign({t:'oggetto'},ITEM_DB[it.name]||{},m&&m.def||{},CAT[it.name]||{});
+  if(m&&typeof m==='object'&&!m.def&&!CAT[it.name]){if(TYPES.includes(m.t))o.t=m.t;const e=String(m.eff||'');let r;
     if((r=e.match(/([+-]\d+)\s*CA/i)))o.acB=+r[1];if((r=e.match(/\bCA\s*(\d+)/i))&&o.t==='armatura')o.base=+r[1];
     if((r=e.match(/(\d+d\d+)\s*([a-zà-ù]+)?/i))){o.dmg=r[1];if(r[2])o.typ=r[2]}if(/due mani/i.test(e))o.two=1;if(/accurat|finesse/i.test(e))o.fin=1;if(/in mano|impugn/i.test(e))o.hand=1;if(e)o.note=e}
   if(o.t==='armatura'&&o.base==null){o.base=11;o.dex=9}return o}
@@ -466,9 +474,9 @@ function acOf(P){const ar=eqInfo('armor'),sh=eqInfo('off'),ac=eqInfo('acc'),mn=e
   if(sh&&sh.t==='scudo')a+=(sh.ac||2)+(sh.acB||0);if(ac)a+=ac.acB||0;if(mn&&mn.t!=='armatura')a+=mn.acB&&mn.t==='accessorio'?mn.acB:0;return a}
 function refreshEq(){me.ac=acOf(me);hudKey='';lastSent=[999,999];if(downOpen)drawDown()}
 function weaponAtk(k){const w=eqInfo(k);if(!w||w.t!=='arma'||!w.dmg)return null;const P=me,n=S().eq[k];
-  const mod=w.fin?Math.max(abMod(P,'FOR'),abMod(P,'DES')):abMod(P,'FOR');const other=eqInfo(k==='main'?'off':'main');
-  const dm=k==='off'?Math.min(0,mod):mod+(P.duel&&k==='main'&&!w.two&&!(other&&other.t==='arma')?2:0);
-  return[n,2+mod,w.dmg+signed(dm),w.typ||'',[w.two?'due mani':'',k==='off'?'mano secondaria':'',w.note||''].filter(Boolean).join(' · ')]}
+  const mod=w.ranged?abMod(P,'DES'):w.fin?Math.max(abMod(P,'FOR'),abMod(P,'DES')):abMod(P,'FOR');const other=eqInfo(k==='main'?'off':'main'),mg=w.mag||0;
+  const dm=(k==='off'?Math.min(0,mod):mod+(P.duel&&k==='main'&&!w.two&&!(other&&other.t==='arma')?2:0))+mg;
+  return[n,2+mod+mg,w.dmg+signed(dm),w.typ||'',[w.two?'due mani':'',w.vers?'versatile '+w.vers:'',w.fin?'accurata':'',w.thrown?'da lancio':'',w.ranged?'a distanza':'',k==='off'?'mano secondaria':'',w.note||''].filter(Boolean).join(' · ')]}
 function equip(k,name){const E=S().eq;
   if(name){for(const q in E)if(E[q]===name)E[q]=null;const i=itemInfo(findItem(name)||{name});
     if(k==='main'&&i.two)E.off=null;if(k==='off'){const m=eqInfo('main');if(m&&m.two)E.main=null}}
@@ -638,7 +646,7 @@ function pmRows(){const P=me,L=S();
     return secRows(pmSec).map(r=>pend&&r.key&&pend.key===r.key?Object.assign({},r,{right:'in attesa…',wait:true}):r)}
   if(TK()==='equip'){const E=L.eq;
     if(pmSlot){const k=pmSlot;return inv().filter(it=>fitsSlot(itemInfo(it),k)).map(it=>{const i=itemInfo(it),on=E[k]===it.name;
-        return{label:it.name,item:it,sub:[i.dmg?i.dmg+' '+(i.typ||''):'',i.t==='scudo'?'+'+(i.ac||2)+' CA':'',i.t==='armatura'?'CA '+i.base+(i.dex?' + DES':'')+(i.kind?' · '+i.kind:''):'',i.acB&&i.t!=='scudo'?signed(i.acB)+' CA':'',i.two?'due mani':'',i.note||''].filter(Boolean).join(' · '),
+        return{label:it.name,item:it,sub:[i.dmg?i.dmg+signed(i.mag||0)+' '+(i.typ||''):'',i.mag&&i.t==='arma'?signed(i.mag)+' per colpire':'',i.vers?'versatile '+i.vers:'',i.fin?'accurata':'',i.heal?'cura '+i.heal:'',i.t==='scudo'?'+'+(i.ac||2)+' CA':'',i.t==='armatura'?'CA '+i.base+(i.dex?' + DES':'')+(i.kind?' · '+i.kind:''):'',i.acB&&i.t!=='scudo'?signed(i.acB)+' CA':'',i.two?'due mani':'',i.note||''].filter(Boolean).join(' · '),
           right:on?'in uso':'',good:on,act:()=>{equip(k,it.name);pmSlot=null;pmRow=pmSlotRow;drawDown()}}})
         .concat([{label:'Niente (togli)',act:()=>{equip(k,null);pmSlot=null;pmRow=pmSlotRow;drawDown()}}])}
     return SLOTS.map(([k,lab],j)=>{const n=E[k],i=n&&findItem(n)?itemInfo(findItem(n)):null;let right='',sub='—';
@@ -779,7 +787,7 @@ const ITEM_DESC={'Cotta di maglia':'Anelli di ferro intrecciati su un\'imbottitu
   'Simbolo sacro':'Un amuleto d\'oro con il simbolo della sua fede. Fa da focus divino.','Pozione di cura':'Un liquido rosso che luccica. Chi la beve recupera 2d4 + 2 punti ferita.',
   'Bastone ritorto':'Legno contorto attorno a una gemma viola che pulsa piano.','Borsa di componenti':'Borsa di cuoio piena di scomparti: polveri, piume, frammenti di pietra.',
   'Pietra fortunata':'Un ciottolo levigato da stringere quando si è nervosi. Forse porta fortuna, forse no.'};
-const itemDesc=it=>it.desc||ITEM_DESC[it.name]||'Nessuna descrizione.';
+const itemDesc=it=>(CAT[it.name]&&CAT[it.name].desc)||it.desc||(it.meta&&it.meta.def&&it.meta.def.desc)||ITEM_DESC[it.name]||'Nessuna descrizione.';
 const inspP=card(3.0,2.2,1700);inspP.renderOrder=18;let insp=null;
 const inspClose=button(.7,.23,'Chiudi',()=>closeInspect(),'main');
 function openInspect(it){closeInspect();const[y,p]=ypOf(fwd());placeAt(inspP,y,Math.max(-8,Math.min(12,p)),2.4);
@@ -810,8 +818,9 @@ function openList(title,items,yaw,pitch,back){closeRadial();tag.visible=false;lp
 function closeList(){lpOn=false;lpBack=null;lp.visible=false;lpBtns.forEach(b=>b.visible=false)}
 const lpVisible=()=>lpBtns.filter(b=>b.visible);
 function openItemActions(it){const[y,p]=ypOf(fwd());setDown(false);
-  const sl=slotFor(itemInfo(it)),eqA=!sl?null:isEq(it.name)?{label:'Togli di dosso',act:()=>{closeList();const E=S().eq;for(const q in E)if(E[q]===it.name)equip(q,null);setDown(true)}}:{label:'Equipaggia',act:()=>{closeList();equip(sl,it.name);setDown(true)}};
-  openList(it.name,[eqA,{label:'Vedi dettagli',act:()=>{closeList();openInspect(it)}},showing===it.name?{label:'Smetti di mostrarlo',main:true,act:()=>{closeList();setShowing(null)}}:
+  const inf=itemInfo(it),useA=inf.t==='consumabile'&&inf.heal?{label:'Usa ('+inf.heal+' PF)',act:()=>{closeList();const n=rollDice(inf.heal)||1,L=S(),I=inv(),i=I.indexOf(it);if(i>=0)I.splice(i,1);L.hp=Math.min(me.hp,L.hp+n);hudKey='';lastSent=[999,999];notify(it.name+': recuperi '+n+' PF');setDown(true)}}:null;
+  const sl=slotFor(inf),eqA=!sl?null:isEq(it.name)?{label:'Togli di dosso',act:()=>{closeList();const E=S().eq;for(const q in E)if(E[q]===it.name)equip(q,null);setDown(true)}}:{label:'Equipaggia',act:()=>{closeList();equip(sl,it.name);setDown(true)}};
+  openList(it.name,[useA,eqA,{label:'Vedi dettagli',act:()=>{closeList();openInspect(it)}},showing===it.name?{label:'Smetti di mostrarlo',main:true,act:()=>{closeList();setShowing(null)}}:
     {label:'Mostra…',main:true,act:()=>{closeList();const[y2,p2]=ypOf(fwd());openList('A chi lo mostri?',[{label:'A tutti',main:true,act:()=>{closeList();setShowing(it)}}].concat(PLAYERS.filter(q=>q.id!==me.id).slice(0,4).map(q=>({label:'Solo a '+q.name,act:()=>{closeList();setShowing(it,q)}}))),y2,p2)}},
     {label:'Passa a un compagno…',act:()=>{closeList();const[y2,p2]=ypOf(fwd());openList('A chi lo passi?',PLAYERS.filter(q=>q.id!==me.id).map(q=>({label:q.name,act:()=>{closeList();giveItem(q,it)}})),y2,p2)}}].filter(Boolean),y,p)}
 // compagni: guardarli e premere il centrale
@@ -1031,7 +1040,7 @@ if(window.openRoom){
     r.onPeers(ch=>{
       realPeers=new Map();let mOn=false;
       ch.peers.forEach(p=>{const s=p.presence||{};if(p.sameTab||p.kind!=='viewer')return;
-        if(s.role==='master'){mOn=true;if(s.hs&&typeof s.hs==='object')applyHs(s.hs);return}
+        if(s.role==='master'){mOn=true;if(s.hs&&typeof s.hs==='object')applyHs(s.hs);if(s.cat&&typeof s.cat==='object'){const c={};Object.keys(s.cat).slice(0,300).forEach(n=>{const d=cleanDef(s.cat[n]);if(d)c[n.slice(0,60)]=d});if(JSON.stringify(c)!==JSON.stringify(CAT)){CAT=c;refreshEq()}}return}
         if(typeof s.pl==='string'&&PLAYERS.some(x=>x.id===s.pl)&&Number.isFinite(s.yaw)&&Number.isFinite(s.pitch)){realPeers.set(p.peer,{pl:s.pl,yaw:s.yaw,pitch:s.pitch,show:typeof s.show==='string'?s.show.slice(0,60):null,showTo:typeof s.showTo==='string'?s.showTo:null,st:s.st&&Number.isFinite(s.st.hp)?{hp:Math.max(0,s.st.hp|0),tmp:Number.isFinite(s.st.tmp)?Math.max(0,s.st.tmp|0):0}:null});
           const ev=s.evt;if(ev&&typeof ev==='object'&&ev.to===me.id&&typeof ev.id==='string'&&!seenEvt.has(ev.id)){seenEvt.add(ev.id);handleEvt(ev)}}});
       if(mOn!==masterOn){masterOn=mOn;if(mOn){clearTimeout(demoTimer);if(pend)pend.simAt=0}}
@@ -1046,7 +1055,7 @@ if(window.openRoom){
         if(Array.isArray(st.slots)&&L.slots.length===st.slots.length&&st.slots.every(Number.isFinite)){L.slots=st.slots.map((v,i)=>Math.max(0,Math.min((me.slots||[])[i]||0,v|0)));hudKey='';lastSent=[999,999];notify('Il master aggiorna i tuoi slot')}
         if(Array.isArray(st.ds)&&st.ds.length===2&&st.ds.every(Number.isFinite)){L.ds=st.ds.map(v=>Math.max(0,Math.min(3,v|0)));hudKey='';lastSent=[999,999];notify('Il master aggiorna i tiri contro la morte')}
         if(downOpen)drawDown()}
-      const g=d.give;if(g&&typeof g==='object'&&g.pl===me.id&&typeof g.name==='string'){const it={name:g.name.slice(0,60),desc:String(g.desc||'').slice(0,300)};if(TYPES.includes(g.t)||g.eff)it.meta={t:TYPES.includes(g.t)?g.t:'oggetto',eff:String(g.eff||'').slice(0,40)};inv().push(it);lastTaken=it.name;notify('Il master ti dà: '+it.name);lastSent=[999,999];if(downOpen)drawDown()}
+      const g=d.give;if(g&&typeof g==='object'&&g.pl===me.id&&typeof g.name==='string'){const it={name:g.name.slice(0,60),desc:String(g.desc||'').slice(0,300)};const df=cleanDef(g.def);if(df)it.meta={def:df};else if(TYPES.includes(g.t)||g.eff)it.meta={t:TYPES.includes(g.t)?g.t:'oggetto',eff:String(g.eff||'').slice(0,40)};inv().push(it);lastTaken=it.name;notify('Il master ti dà: '+it.name);lastSent=[999,999];if(downOpen)drawDown()}
       const k=d.take;if(k&&typeof k==='object'&&k.pl===me.id&&typeof k.name==='string'){const a=inv(),i=a.findIndex(x=>x.name===k.name);if(i>=0){a.splice(i,1);dropEq(k.name);if(showing===k.name)setShowing(null);notify('Il master ti toglie: '+k.name);lastSent=[999,999];if(downOpen)drawDown()}}
     },()=>{});
   }).catch(()=>{});
@@ -1068,7 +1077,7 @@ let evtQ=null;const seenEvt=new Set();
 function sendEvt(e){const q=evtQ=Object.assign({id:Math.random().toString(36).slice(2,9),from:me.id},e);lastSent=[999,999];setTimeout(()=>{if(evtQ===q){evtQ=null;lastSent=[999,999]}},8000)}
 function handleEvt(e){const from=PLAYERS.find(p=>p.id===e.from);if(!from||state!=='play')return;
   if(e.kind==='msg'&&PHRASES.includes(e.msg))notify(from.name+' ti dice: «'+e.msg+'»');
-  else if(e.kind==='give'&&typeof e.item==='string'){const it={name:e.item.slice(0,60),desc:String(e.desc||'').slice(0,120)};if(e.meta&&typeof e.meta==='object')it.meta={t:String(e.meta.t||''),eff:String(e.meta.eff||'').slice(0,40)};inv().push(it);lastTaken=it.name;notify(from.name+' ti passa: '+it.name)}
+  else if(e.kind==='give'&&typeof e.item==='string'){const it={name:e.item.slice(0,60),desc:String(e.desc||'').slice(0,120)};if(e.meta&&typeof e.meta==='object'){const df=cleanDef(e.meta.def);it.meta=df?{def:df}:{t:String(e.meta.t||''),eff:String(e.meta.eff||'').slice(0,40)}}inv().push(it);lastTaken=it.name;notify(from.name+' ti passa: '+it.name)}
 }
 function pingMaster(h){if(room$)room$.presence({ping:{hs:h.id,pl:me.id,t:Date.now()}}).catch(()=>{})}
 
