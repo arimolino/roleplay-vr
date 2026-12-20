@@ -476,22 +476,22 @@ function drawHud(){const P=me,L=S();const k=JSON.stringify([P.id,L]);if(k===hudK
   done(hud)}
 
 /* ---------- Gruppo in alto a sinistra: gli altri giocatori e i loro punti ferita ---------- */
-const party=card(.82,.56,640);party.material.opacity=.88;let partyKey='';
+const party=card(.6,.36,640);party.material.opacity=.85;let partyKey='';
 function partyRows(){const real=new Map([...realPeers.values()].map(r=>[r.pl,r]));
   return PLAYERS.filter(p=>p.id!==me.id&&(real.has(p.id)||simOn)).map(p=>{const r=real.get(p.id),st=r&&r.st,l=live[p.id];
     return{p,hp:st?st.hp:l?l.hp:p.hp,tmp:st?st.tmp:l?l.tmp||0:0}})}
 function drawParty(rows){const k=JSON.stringify(rows.map(r=>[r.p.id,r.hp,r.tmp]));if(k===partyKey)return;partyKey=k;
-  const{c,pw,ph}=party.userData;c.clearRect(0,0,pw,ph);rr(c,4,4,pw-8,ph-8,26);c.fillStyle='rgba(18,11,7,.72)';c.fill();
+  const{c,pw,ph}=party.userData;c.clearRect(0,0,pw,ph);rr(c,4,4,pw-8,ph-8,30);c.fillStyle='rgba(18,11,7,.92)';c.fill();c.lineWidth=4;c.strokeStyle='rgba(160,122,53,.8)';c.stroke();
   const rh=(ph-24)/4;c.textBaseline='middle';
   rows.forEach((r,i)=>{const y=12+i*rh+rh/2,P=r.p,f=Math.max(0,Math.min(1,r.hp/P.hp));
     c.fillStyle=P.color;c.beginPath();c.arc(30,y,11,0,7);c.fill();
-    c.textAlign='left';c.fillStyle='#fbf1dc';fitLine(c,P.name,50,y-1,170,40,`700 #px ${FB}`);
-    const bx=230,bw=pw-bx-24,bh=36;rr(c,bx,y-bh/2,bw,bh,18);c.fillStyle='#3a1a14';c.fill();
-    if(r.hp>0){rr(c,bx,y-bh/2,Math.max(bh,bw*f),bh,18);c.fillStyle=f>.5?'#4fae4a':f>.25?'#d89a28':'#d8433a';c.fill()}
-    c.textAlign='center';c.fillStyle='#fff';fitLine(c,r.hp>0?r.hp+'/'+P.hp+(r.tmp?' +'+r.tmp:''):'a terra',bx+bw/2,y+1,bw-20,28,`700 #px ${FB}`)});
+    c.textAlign='left';c.fillStyle='#fbf1dc';fitLine(c,P.name,50,y-1,170,46,`700 #px ${FB}`);
+    const bx=230,bw=pw-bx-28,bh=40;rr(c,bx,y-bh/2,bw,bh,20);c.fillStyle='#3a1a14';c.fill();
+    if(r.hp>0){rr(c,bx,y-bh/2,Math.max(bh,bw*f),bh,20);c.fillStyle=f>.5?'#4fae4a':f>.25?'#d89a28':'#d8433a';c.fill()}
+    c.textAlign='center';c.fillStyle='#fff';fitLine(c,r.hp>0?r.hp+' / '+P.hp+(r.tmp?' +'+r.tmp:''):'a terra',bx+bw/2,y+2,bw-20,34,`700 #px ${FB}`)});
   done(party)}
 function updateParty(dt,show){const rows=show?partyRows():[];party.visible=rows.length>0;if(!party.visible)return;drawParty(rows);
-  const[y,p]=ypOf(fwd());const want=dirOf(y-27,Math.min(60,p+15)).multiplyScalar(2.3);party.position.lerp(want,1-Math.exp(-dt*5));party.lookAt(0,0,0)}
+  const[y,p]=ypOf(fwd());const want=dirOf(y-30,Math.min(60,p+24)).multiplyScalar(2.3);party.position.lerp(want,1-Math.exp(-dt*5));party.quaternion.slerp(head.quaternion,1-Math.exp(-dt*5))}
 
 /* ---------- Dado d20 in 3D ---------- */
 const die=new THREE.Mesh(new THREE.IcosahedronGeometry(.15,0),new THREE.MeshStandardMaterial({color:0x8a1616,roughness:.35,metalness:.2,flatShading:true,emissive:0x2a0505,depthTest:false,fog:false}));
