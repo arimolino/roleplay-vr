@@ -49,7 +49,9 @@ input,select,textarea{background:#15110d;border:1px solid #4a3a28;border-radius:
 .ini .c input{width:44px;padding:1px 4px}
 .muted{color:#a8916b;font-size:12px}
 #v-scena,#v-oggetti,#v-combat,#v-dungeon{padding:16px;gap:14px;align-content:start;overflow:auto}
-#v-scena{grid-template-columns:minmax(0,1fr) 380px}
+#v-scena{grid-template-columns:minmax(0,1fr) 520px}
+table.hst{width:100%;border-collapse:collapse;font-size:13px}.hst td,.hst th{padding:4px;border-bottom:1px solid #3b2f24;text-align:left}.hst th{color:#a8916b;font-weight:normal;font-size:12px}
+button[disabled]{opacity:.45;cursor:default}
 #v-oggetti{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 .zl{display:flex;flex-direction:column;gap:4px;margin:6px 0}
 .zl div{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:13px}
@@ -75,7 +77,7 @@ input,select,textarea{background:#15110d;border:1px solid #4a3a28;border-radius:
     <div class="h">Scena: cosa vedono (180°) e dove guardano</div>
     <div class="pano" id="pano1"></div>
     <div class="h">Hotspot e indizi</div>
-    <div class="card hsl" id="hsl1"></div>
+    <div class="card" id="hsl1" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px"></div>
     <div class="h">Iniziativa</div>
     <div class="card ini" id="ini1"></div>
   </div>
@@ -91,14 +93,18 @@ input,select,textarea{background:#15110d;border:1px solid #4a3a28;border-radius:
         Prova: <select id="skill"></select> CD <input id="dc" type="number" min="1" max="40" value="12" style="width:54px">
         <button id="ask">🎲 Chiedi</button>
       </div>
+      <div style="display:flex;gap:6px;align-items:center;font-size:12px;flex-wrap:wrap;border-top:1px solid #3b2f24;padding-top:7px">
+        🔍 Ricerca: <select id="sskill"></select> in <select id="zone"></select><span class="muted">CD segreta</span><span class="sp"></span>
+        <button class="ok" id="search">Fai tirare</button>
+      </div>
     </div>
   </div>
 </div>
 
 <div class="view" id="v-scena">
   <div><div class="h">Cosa vedono (180°) e dove guardano</div><div class="pano" id="pano2"></div></div>
-  <div><div class="h">Hotspot e indizi</div><div class="card hsl" id="hsl2" style="grid-template-columns:1fr"></div>
-    <p class="muted">L'interruttore mostra o nasconde il punto a tutti. «Tutti» lo rende pubblico, un nome lo rende un indizio privato per quel giocatore.</p></div>
+  <div><div class="h">Hotspot e indizi</div><div class="card" id="hsl2"></div>
+    <p class="muted">La scena parte con tutti i punti nascosti. La «CD per trovarlo» serve alle prove di ricerca: la console propone i punti con CD fino al risultato. Senza CD («—») il punto si mostra solo a mano. La zona raggruppa i punti («libreria», «pavimento»…).</p></div>
 </div>
 <div class="view" id="v-oggetti"></div>
 <div class="view" id="v-combat"><div><div class="h">Ordine di iniziativa e PF dei mostri</div><div class="card ini" id="ini2" style="flex-direction:column;align-items:stretch"></div>
@@ -127,17 +133,20 @@ const PLAYERS=[
   {id:'nyx',name:'Nyx',role:'Stregona',color:'#e07be0',hp:23,ac:15,slots:[4,2],inv:['Bastone ritorto','Borsa di componenti','Pietra fortunata']}];
 const PL=id=>PLAYERS.find(p=>p.id===id);
 const SCENES={biblioteca:{title:'La biblioteca sotto la torre',hotspots:[
-  {id:'libro',label:'Un libro fuori posto',yaw:-24.4,pitch:6.9},
-  {id:'diario',label:'Il diario sul leggio',yaw:24,pitch:-2.9},
-  {id:'rebus',label:'La pergamena',yaw:-60,pitch:4.1},
-  {id:'camino',label:'Il braciere',yaw:0,pitch:-1.3},
-  {id:'vetro',label:'La brina sulle sbarre',only:['elara'],yaw:58.2,pitch:16.8},
-  {id:'graffi',label:'Graffi sul pavimento',only:['brann'],yaw:33.4,pitch:-13}]}};
+  {id:'libro',label:'Un libro fuori posto',zone:'libreria',find:12,yaw:-24.4,pitch:6.9},
+  {id:'diario',label:'Il diario sul leggio',zone:'leggio',find:10,yaw:24,pitch:-2.9},
+  {id:'rebus',label:'La pergamena',zone:'muro',find:14,yaw:-60,pitch:4.1},
+  {id:'camino',label:'Il braciere',zone:'braciere',find:null,yaw:0,pitch:-1.3},
+  {id:'vetro',label:'La brina sulle sbarre',zone:'sbarre',find:16,yaw:58.2,pitch:16.8},
+  {id:'graffi',label:'Graffi sul pavimento',zone:'pavimento',find:15,yaw:33.4,pitch:-13}]}};
 const SKILLS=['Acrobazia','Addestrare animali','Arcano','Atletica','Furtività','Indagare','Inganno','Intimidire','Intrattenere','Intuizione','Medicina','Natura','Percezione','Persuasione','Rapidità di mano','Religione','Storia','Sopravvivenza'];
 
 /* ---------- Stato della console ---------- */
 const st={};PLAYERS.forEach(p=>st[p.id]={hp:p.hp,tmp:0,ds:[0,0],slots:p.slots.slice(),inv:p.inv.slice(),on:false,yaw:null,pitch:null,hand:0,look:'—'});
-let scene='biblioteca',hsMap={};          // {id:{off:true}|{only:[pl]}|{pub:true}}
+let scene='biblioteca';
+const vis={};                              // chi vede ogni punto: 'none' | 'all' | [id giocatori]
+const searches=new Map();                  // ricerche in attesa del tiro: sid -> {zone,skill}
+const results=[];                          // risultati di ricerca da valutare
 let dest='all',openEdit=null;
 const props=new Map();                     // proposte di tiro in attesa: pid -> {...}
 const feed=[];                             // eventi recenti
@@ -146,11 +155,17 @@ let ini=[{name:'Scheletro A',init:15,hp:13,max:13,mon:true},{name:'Aldric',init:
 let room=null;
 
 /* ---------- Collegamento ---------- */
-function publish(){if(room)room.presence({role:'master',scene,hs:hsMap}).catch(()=>{})}
+function hsMap(){const m={};hsOf().forEach(h=>{const v=vis[h.id]||'none';m[h.id]=v==='all'?{pub:true}:v==='none'?{off:true}:{only:v.slice()}});return m}
+function publish(){if(room)room.presence({role:'master',scene,hs:hsMap()}).catch(()=>{})}
+function setVis(id,v){if(Array.isArray(v)&&!v.length)v='none';vis[id]=v;publish();renderHs();renderPano();renderSceneTab()}
+function reveal(id,pl){const v=vis[id]||'none';if(v==='all')return;if(pl==='all'){setVis(id,'all');return}const a=v==='none'?[]:v.slice();if(!a.includes(pl))a.push(pl);setVis(id,a)}
+const seesIt=(h,pl)=>{const v=vis[h.id]||'none';return v==='all'||Array.isArray(v)&&v.includes(pl)};
+const visTxt=v=>!v||v==='none'?'nessuno':v==='all'?'tutti':v.map(i=>PL(i).name).join(', ');
+const zones=()=>[...new Set(hsOf().map(h=>h.zone).filter(Boolean))];
 function send(data){if(!room){toast('Non collegato: il messaggio non parte');return false}room.emit('master',data).catch(()=>toast('Invio non riuscito'));return true}
 
 const hsOf=()=>SCENES[scene].hotspots;
-function hsState(h){const o=hsMap[h.id];return{off:!!(o&&o.off),only:o&&o.only?o.only:o&&o.pub?null:h.only||null}}
+function hsState(h){const v=vis[h.id]||'none';return{off:v==='none',only:Array.isArray(v)?v:null}}
 function lookName(p){const s=st[p];if(s.yaw==null)return'—';let best=null,bd=12;hsOf().forEach(h=>{const d=Math.hypot(h.yaw-s.yaw,h.pitch-s.pitch);if(d<bd){bd=d;best=h}});
   return best?best.label:(Math.abs(s.yaw)<20?'davanti':s.yaw<0?'a sinistra':'a destra')}
 
@@ -176,6 +191,7 @@ function onPeers(ch){
 function handleEvt(id,e){
   if(e.to==='master'&&e.kind==='propose'&&typeof e.pid==='string'){props.set(e.pid,{pid:e.pid,pl:id,label:String(e.label||'Prova').slice(0,60),m:Number.isFinite(e.m)?e.m:0,dc:12,adv:0});renderFeed()}
   else if(e.to==='master'&&e.kind==='cancel'){if(props.delete(e.pid))renderFeed()}
+  else if(e.to==='master'&&e.kind==='roll'&&typeof e.search==='string'&&searchResult(id,e)){}
   else if(e.to==='master'&&e.kind==='roll')addFeed({kind:'roll',pl:id,txt:String(e.label||'').slice(0,60),d:e.d|0,m:e.m|0,tot:e.tot|0,dc:Number.isFinite(e.dc)?e.dc:null,adv:e.adv|0});
   else if(e.kind==='give'&&PL(e.to))addFeed({kind:'give',pl:id,to:e.to,txt:String(e.item||'').slice(0,60)});
 }
@@ -211,20 +227,53 @@ function editor(p,S){const num=(v,min,max,fn)=>{const i=el('input',{type:'number
 /* ---------- Scena ---------- */
 function renderPano(){['#pano1','#pano2'].forEach(sel=>{const box=$(sel);box.textContent='';
   hsOf().forEach(h=>{const s=hsState(h);const x=(h.yaw+90)/180*100,y=(45-h.pitch)/90*100;
-    box.append(el('span',{cls:'hs'+(s.off?' off':'')+(s.only?' priv':''),style:`left:${x}%;top:${y}%`},(s.only?'🔒 ':'')+h.label+(s.only?' · solo '+s.only.map(i=>PL(i).name).join(', '):'')+(s.off?' (nascosto)':'')))});
+    box.append(el('span',{cls:'hs'+(s.off?' off':'')+(s.only?' priv':''),style:`left:${x}%;top:${y}%`},(s.only?'🔒 ':'')+h.label+(s.only?' · '+s.only.map(i=>PL(i).name).join(', '):'')+(s.off?' (nascosto)':'')))});
   PLAYERS.forEach(p=>{const S=st[p.id];if(!S.on||S.yaw==null)return;const x=Math.max(0,Math.min(100,(S.yaw+90)/180*100)),y=Math.max(0,Math.min(100,(45-S.pitch)/90*100));
     box.append(el('span',{cls:'look',title:p.name,style:`left:${x}%;top:${y}%;background:${p.color}`}))});
   box.append(el('span',{cls:'axis',style:'left:8px'},'◀ sinistra 90°'),el('span',{cls:'axis',style:'left:48%'},'davanti'),el('span',{cls:'axis',style:'right:8px'},'destra 90° ▶'))})}
-function renderHs(){['#hsl1','#hsl2'].forEach(sel=>{const box=$(sel);box.textContent='';
-  hsOf().forEach(h=>{const s=hsState(h);
-    const sw=el('select',null,el('option',{value:''},'Tutti'),PLAYERS.map(p=>el('option',{value:p.id},'solo '+p.name)));sw.value=s.only&&s.only.length===1?s.only[0]:'';
-    sw.addEventListener('change',()=>{const o=Object.assign({},hsMap[h.id]);delete o.only;delete o.pub;if(sw.value)o.only=[sw.value];else o.pub=true;hsMap[h.id]=o;publish();renderHs();renderPano()});
-    box.append(el('div',{cls:'it'},el('button',{cls:'tg'+(s.off?' x':''),title:s.off?'Mostra':'Nascondi',on:{click:()=>{const o=Object.assign({},hsMap[h.id]);o.off=!s.off;hsMap[h.id]=o;publish();renderHs();renderPano()}}}),
-      el('span',{style:'flex:1'},h.label),sw))})})}
+function visSelect(h){const v=vis[h.id]||'none';const sw=el('select',null,el('option',{value:'none'},'Nessuno'),el('option',{value:'all'},'Tutti'),PLAYERS.map(p=>el('option',{value:p.id},'solo '+p.name)));
+  if(Array.isArray(v)&&v.length>1)sw.append(el('option',{value:'multi'},visTxt(v)));
+  sw.value=Array.isArray(v)?(v.length>1?'multi':v[0]):v;
+  sw.addEventListener('change',()=>{if(sw.value!=='multi')setVis(h.id,sw.value==='none'||sw.value==='all'?sw.value:[sw.value])});return sw}
+function renderHs(){const box=$('#hsl1');box.textContent='';
+  hsOf().forEach(h=>box.append(el('div',{cls:'it'},el('span',{style:'flex:1'},h.label,' ',el('span',{cls:'muted'},'· '+(h.zone||'')+(h.find!=null?' · CD '+h.find:''))),visSelect(h))))}
+function renderSceneTab(){const box=$('#hsl2');box.textContent='';
+  const tb=el('table',{cls:'hst'},el('tr',null,el('th',null,'Punto'),el('th',null,'Zona'),el('th',null,'CD per trovarlo'),el('th',null,'Chi lo vede')));
+  hsOf().forEach(h=>{const z=el('input',{value:h.zone||'',list:'zoneList',style:'width:110px'});z.addEventListener('change',()=>{h.zone=z.value.trim().toLowerCase().slice(0,30);renderAllHs()});
+    const f=el('input',{type:'number',min:0,max:40,value:h.find==null?'':h.find,placeholder:'—',style:'width:56px'});f.addEventListener('change',()=>{const n=parseInt(f.value);h.find=Number.isFinite(n)?n:null;renderAllHs()});
+    tb.append(el('tr',null,el('td',null,h.label),el('td',null,z),el('td',null,f),el('td',null,visSelect(h))))});
+  const dl=el('datalist',{id:'zoneList'},zones().map(z=>el('option',{value:z})));
+  box.append(tb,dl,el('div',{style:'display:flex;gap:6px;margin-top:8px'},
+    el('button',{on:{click:()=>{hsOf().forEach(h=>vis[h.id]='none');setVis(hsOf()[0].id,'none')}}},'Nascondi tutto'),
+    el('button',{on:{click:()=>{hsOf().forEach(h=>vis[h.id]='all');setVis(hsOf()[0].id,'all')}}},'Mostra tutto')))}
+function renderAllHs(){renderHs();renderSceneTab();renderZones();renderFeed()}
+
+/* ---------- Ricerca: prova con CD segreta, poi il master rivela i punti trovati ---------- */
+function renderZones(){const z=$('#zone'),cur=z.value;z.textContent='';z.append(el('option',{value:''},'tutta la stanza'),...zones().map(x=>el('option',{value:x},x)));z.value=cur}
+function startSearch(){const skill=$('#sskill').value,zone=$('#zone').value;const sid=Math.random().toString(36).slice(2,9);searches.set(sid,{zone,skill});
+  const t=$('#msg').value.trim()||(zone?'Cerchi con attenzione: '+zone+'. Fai una prova di '+skill+'.':'Ti guardi intorno con attenzione. Fai una prova di '+skill+'.');
+  const d={text:t.slice(0,400),roll:{skill,search:sid}};if(dest!=='all')d.to=dest;
+  if(send(d)){addFeed({kind:'sent',txt:dest==='all'?'tutti':PL(dest).name,msg:t+' (ricerca'+(zone?' · '+zone:'')+', CD segreta)'});$('#msg').value='';toast('Prova di ricerca inviata')}}
+function searchResult(pl,e){const s=searches.get(e.search);if(!s)return false;
+  const pts=hsOf().filter(h=>!s.zone||h.zone===s.zone);
+  results.unshift({pl,tot:e.tot,d:e.d,m:e.m,skill:s.skill,zone:s.zone,at:Date.now(),pts:pts.map(h=>({h,chk:h.find!=null&&e.tot>=h.find&&!seesIt(h,pl)}))});renderFeed();return true}
 
 /* ---------- Arrivi dai visori ---------- */
 const ago=t=>{const s=(Date.now()-t)/1000|0;return s<50?'ora':s<3600?Math.round(s/60)+' min fa':Math.round(s/3600)+' h fa'};
 function renderFeed(){const box=$('#feed');box.textContent='';
+  results.forEach(r=>{const P=PL(r.pl);
+    const tb=el('table',{cls:'hst'},el('tr',null,el('th',null,''),el('th',null,'Punto'),el('th',null,'CD'),el('th',null,'')),
+      r.pts.map(o=>{const already=seesIt(o.h,r.pl);const cb=el('input',{type:'checkbox'});cb.checked=o.chk;cb.disabled=already;cb.addEventListener('change',()=>{o.chk=cb.checked;renderFeed()});
+        const ok=o.h.find!=null&&r.tot>=o.h.find;
+        return el('tr',null,el('td',null,cb),el('td',null,o.h.label),el('td',null,o.h.find==null?'—':String(o.h.find)),el('td',{style:'color:'+(already?'#a8916b':ok?'#8fd16a':'#ff8a7a')},already?'lo vede già':o.h.find==null?'solo a mano':ok?'trovato':'non basta'))}));
+    const n=r.pts.filter(o=>o.chk).length;const done=()=>{results.splice(results.indexOf(r),1);renderFeed()};
+    const go=to=>{const names=r.pts.filter(o=>o.chk).map(o=>{reveal(o.h.id,to);return o.h.label});addFeed({kind:'rev',pl:r.pl,to,txt:names.join(', ')});done()};
+    box.append(el('div',{cls:'card prop ev',style:'display:flex;flex-direction:column;gap:6px'},
+      el('b',null,'🔍 '+P.name+': '+r.skill+' '+r.tot+' ('+r.d+sign(r.m)+') · '+(r.zone||'tutta la stanza')),tb,
+      el('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},
+        el('button',{cls:'ok',disabled:n?null:'',on:{click:()=>go(r.pl)}},'👁 Rivela a '+P.name+' ('+n+')'),
+        el('button',{disabled:n?null:'',on:{click:()=>go('all')}},'Rivela a tutti'),
+        el('button',{cls:'no',on:{click:()=>{addFeed({kind:'rev',pl:r.pl,txt:''});done()}}},'Non trova nulla'))))});
   props.forEach(o=>{const P=PL(o.pl);const dc=el('input',{type:'number',min:1,max:40,value:o.dc,style:'width:54px'});dc.addEventListener('change',()=>o.dc=parseInt(dc.value)||null);
     const seg=el('span',{cls:'seg'},[['Svantaggio',-1],['Normale',0],['Vantaggio',1]].map(([t,v])=>el('button',{cls:o.adv===v?'on':'',on:{click:()=>{o.adv=v;renderFeed()}}},t)));
     box.append(el('div',{cls:'card prop ev'},el('b',null,'🎲 '+P.name+' propone: '+o.label+' ('+sign(o.m)+')'),
@@ -238,9 +287,10 @@ function renderFeed(){const box=$('#feed');box.textContent='';
     else if(e.kind==='give')body=['🎒 ',el('b',null,n),' passa a '+PL(e.to).name+': ',el('b',null,e.txt)];
     else if(e.kind==='ans')body=[e.ok?'✔ Accettata':'✖ Rifiutata',' la proposta di ',el('b',null,n),': '+e.txt];
     else if(e.kind==='roll'){const ok=e.dc==null?null:e.tot>=e.dc;body=['🎲 ',el('b',null,n),': '+e.txt+' ',el('b',null,String(e.tot)),' ('+e.d+sign(e.m)+(e.adv?e.adv>0?', vantaggio':', svantaggio':'')+')'+(e.dc!=null?' vs CD '+e.dc+' → ':''),ok==null?null:el('span',{style:'color:'+(ok?'#8fd16a':'#ff8a7a')},ok?'riuscita':'fallita')]}
+    else if(e.kind==='rev')body=e.txt?['✔ Rivelati a ',el('b',null,e.to==='all'?'tutti':n),': '+e.txt,e.to!=='all'?[' ',el('button',{on:{click:()=>{e.txt.split(', ').forEach(lb=>{const h=hsOf().find(x=>x.label===lb);if(h)reveal(h.id,'all')});e.to='all';renderFeed()}}},'Mostra anche a tutti')]:null]:['🔍 ',el('b',null,n),' non trova nulla'];
     else if(e.kind==='sent')body=['✉ A '+e.txt+': ',el('i',null,e.msg)];
     box.append(el('div',{cls:'card ev'},body,' ',el('small',null,'· '+ago(e.at))))});
-  if(!props.size&&!feed.length)box.append(el('div',{cls:'muted'},'Qui arrivano le richieste di tiro, i dadi, gli oggetti mostrati o passati e chi chiede la parola.'))}
+  if(!props.size&&!feed.length&&!results.length)box.append(el('div',{cls:'muted'},'Qui arrivano le richieste di tiro, i dadi, gli oggetti mostrati o passati e chi chiede la parola.'))}
 
 /* ---------- Pergamena e prova ---------- */
 function renderDest(){const box=$('#dest');box.textContent='';
@@ -251,7 +301,8 @@ function sendScroll(roll){const t=$('#msg').value.trim();
   if(send(d)){addFeed({kind:'sent',txt:dest==='all'?'tutti':PL(dest).name,msg:text+(roll?' (prova di '+roll.skill+', CD '+roll.dc+')':'')});$('#msg').value='';toast('Inviato')}}
 $('#send').addEventListener('click',()=>sendScroll(null));
 $('#ask').addEventListener('click',()=>sendScroll({skill:$('#skill').value,dc:parseInt($('#dc').value)||10}));
-SKILLS.forEach(s=>$('#skill').append(el('option',{value:s},s)));$('#skill').value='Percezione';
+SKILLS.forEach(s=>{$('#skill').append(el('option',{value:s},s));$('#sskill').append(el('option',{value:s},s))});$('#skill').value=$('#sskill').value='Percezione';
+$('#search').addEventListener('click',startSearch);
 
 /* ---------- Oggetti ---------- */
 function renderItems(){const box=$('#v-oggetti');box.textContent='';
@@ -278,9 +329,9 @@ function renderIni(){const order=ini.slice().sort((a,b)=>b.init-a.init);if(turn>
 /* ---------- Schede in alto ---------- */
 function showView(v){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));if(v==='oggetti')renderItems()}
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>showView(t.dataset.v)));
-$('#sceneSel').addEventListener('change',e=>{scene=e.target.value;publish();renderPano();renderHs()});
+$('#sceneSel').addEventListener('change',e=>{scene=e.target.value;publish();renderPano();renderAllHs()});
 
-renderPlayers();renderPano();renderHs();renderFeed();renderDest();renderIni();
+renderZones();renderPlayers();renderPano();renderHs();renderSceneTab();renderFeed();renderDest();renderIni();
 setInterval(renderFeed,30000);
 window.openRoom().then(r=>{if(!r){$('#conn').textContent='🔴 non collegato';return}room=r;publish();setInterval(publish,5000);r.onPeers(onPeers,()=>{})}).catch(()=>{$('#conn').textContent='🔴 non collegato'});
 })();
