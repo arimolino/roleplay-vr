@@ -688,7 +688,7 @@ function placePreview(it){const name=it?it.name:'';if(name===preview.name&&(!it|
 let showing=null,showObj=null;
 let showTo=null;
 function setShowing(it,to){if(showObj){scene.remove(showObj);showObj=null}showing=it?it.name:null;showTo=it&&to?to.id:null;lastSent=[999,999];
-  if(it){showObj=itemMesh(it.name);showObj.scale.setScalar(2.2);showObj.traverse(x=>x.renderOrder=15);scene.add(showObj);notify((to?'Mostri a '+to.name+': ':'Mostri a tutti: ')+it.name)}}
+  if(it){showObj=itemMesh(it.name);showObj.scale.setScalar(2.2);showObj.traverse(x=>x.renderOrder=15);showObj.renderOrder=0;scene.add(showObj);notify((to?'Mostri a '+to.name+': ':'Mostri a tutti: ')+it.name)}}
 function lastItem(){const I=inv();return I.find(x=>x.name===lastTaken)||I[I.length-1]}
 let lastTaken=null;
 
