@@ -674,11 +674,13 @@ function drawDown(){const m=down,{c,pw,ph}=m.userData;panelBg(m);const s=TS(),P=
   const avail=ph-y-70;pmVis=Math.max(2,Math.min(PM_VIS,Math.floor(avail/((rows.some(r=>r.sub)?135:118)*s))));const rh=Math.min(150*s,avail/pmVis);pmGeo={y,rh};
   if(pmRow<pmWin)pmWin=pmRow;if(pmRow>=pmWin+pmVis)pmWin=pmRow-pmVis+1;pmWin=Math.max(0,Math.min(pmWin,rows.length-pmVis));
   for(let i=pmWin;i<Math.min(rows.length,pmWin+pmVis);i++){const r=rows[i],sel=i===pmRow,ry=y+(i-pmWin)*rh+10;
-    if(sel){rr(c,x-18,ry,mw+36,rh-12,18);c.fillStyle='rgba(217,164,65,.28)';c.fill();c.lineWidth=5;c.strokeStyle='#f0c060';c.stroke()}
-    if(r.bar){let cx=x,cy=ry+rh*.3;const fs=Math.round(46*s);c.font=`700 ${fs}px ${FB}`;c.textBaseline='middle';
-      INV_F.forEach((f,j)=>{const t=f[0]+' '+r.cnt[j],w=c.measureText(t).width+34;if(cx+w>x+mw){cx=x;cy+=fs*1.35}
-        rr(c,cx,cy-fs*.6,w,fs*1.2,fs*.6);if(j===invF){c.fillStyle='#e2b04f';c.fill()}else{c.lineWidth=2;c.strokeStyle=r.cnt[j]?'#8a7350':'#4a3d2c';c.stroke()}
-        c.fillStyle=j===invF?'#2a1a08':r.cnt[j]?'#e8d6b0':'#6a5d4a';c.fillText(t,cx+17,cy+2);cx+=w+10});c.textBaseline='alphabetic';continue}
+    if(sel){rr(c,x-18,ry,(r.bar?full:mw)+36,rh-12,18);c.fillStyle='rgba(217,164,65,.28)';c.fill();c.lineWidth=5;c.strokeStyle='#f0c060';c.stroke()}
+    if(r.bar){const js=INV_F.map((f,j)=>j).filter(j=>j===0||j===invF||r.cnt[j]),lab=j=>INV_F[j][0]+' '+r.cnt[j];
+      let fs=Math.round(52*s);const tw=f=>{c.font=`700 ${f}px ${FB}`;return js.reduce((a,j)=>a+c.measureText(lab(j)).width+f*.8+14,0)};
+      while(fs>30&&tw(fs)>full)fs-=2;c.font=`700 ${fs}px ${FB}`;c.textBaseline='middle';let cx=x;const cy=ry+(rh-12)/2;
+      js.forEach(j=>{const t=lab(j),w=c.measureText(t).width+fs*.8;rr(c,cx,cy-fs*.65,w,fs*1.3,fs*.65);
+        if(j===invF){c.fillStyle='#e2b04f';c.fill()}else{c.lineWidth=3;c.strokeStyle='#8a7350';c.stroke()}
+        c.fillStyle=j===invF?'#2a1a08':'#e8d6b0';c.fillText(t,cx+fs*.4,cy+2);cx+=w+14});c.textBaseline='alphabetic';continue}
     const ty=ry+(r.sub?rh*.44:rh*.6);let rw=0;
     if(r.right){const big=TK()==='scheda'&&pmSec<0;c.font=`${big?500:700} ${Math.round((big?44:64)*s)}px ${FB}`;rw=Math.min(mw*(big?.56:.5),c.measureText(r.right).width+8);
       c.textAlign='right';c.fillStyle=r.wait?'#c8a8ff':r.good?'#8fe08a':big?'#c9b896':'#f0c060';fitLine(c,r.right,x+mw,ty,rw,(big?44:64)*s,`${big?500:700} #px ${FB}`);c.textAlign='left'}
