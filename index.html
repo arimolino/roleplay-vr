@@ -110,7 +110,7 @@ const V3=THREE.Vector3;
 
 /* ================= Dati ================= */
 const ABS=['FOR','DES','COS','INT','SAG','CAR'];
-const SKILLS={Atletica:'FOR',Acrobazia:'DES','Furtività':'DES','Rapidità di mano':'DES',Arcano:'INT',Indagare:'INT',Religione:'INT',Storia:'INT',Percezione:'SAG',Intuizione:'SAG',Medicina:'SAG',Inganno:'CAR',Persuasione:'CAR',Intimidire:'CAR'};
+const SKILLS={Acrobazia:'DES','Addestrare animali':'SAG',Arcano:'INT',Atletica:'FOR','Furtività':'DES',Indagare:'INT',Inganno:'CAR',Intimidire:'CAR',Intrattenere:'CAR',Intuizione:'SAG',Medicina:'SAG',Natura:'INT',Percezione:'SAG',Persuasione:'CAR','Rapidità di mano':'DES',Religione:'INT',Sopravvivenza:'SAG',Storia:'INT'};
 const sp=(n,lv,meta,text)=>({n,lv,meta,text});
 // Incantesimi dalle regole libere (SRD 5.1), descrizioni riassunte
 const WIZ=[
@@ -140,15 +140,42 @@ const SOR=[
  sp('Armatura magica',1,'Azione · contatto · 8 ore','Una creatura senza armatura ha CA 13 più il suo modificatore di Destrezza.'),
  sp('Sfocatura',2,'Azione · su di te · concentrazione, 1 minuto','Il tuo corpo diventa sfocato: chi ti attacca ha svantaggio, a meno che non veda oltre le illusioni.')];
 const PLAYERS=[
-  {id:'aldric',name:'Aldric',role:'guerriero',color:'#e8a33d',hp:28,ac:18,ab:[16,12,15,9,11,10],prof:['Atletica','Percezione','Intimidire'],res:[['Recupero energie',1],['Azione impetuosa',1]],inv:['Spada lunga','Scudo di quercia','Torcia']},
-  {id:'elara',name:'Elara',role:'maga',color:'#7fc8f8',hp:17,ac:12,ab:[8,14,13,17,12,10],prof:['Arcano','Indagare','Storia'],slots:[4,2],cast:'INT',book:{title:'Libro degli incantesimi',spells:WIZ},inv:['Bastone di frassino','Libro degli incantesimi','Candela']},
-  {id:'brann',name:'Brann',role:'ladro',color:'#ef6a5a',hp:21,ac:14,ab:[10,17,13,12,13,11],prof:['Furtività','Rapidità di mano','Percezione','Indagare'],res:[['Attacco furtivo 2d6',0]],inv:['Grimaldelli','Pugnale','Corda']},
-  {id:'sira',name:'Sira',role:'chierica',color:'#9be38f',hp:24,ac:18,ab:[13,10,14,10,16,12],prof:['Intuizione','Religione','Medicina'],slots:[4,2],cast:'SAG',res:[['Incanalare divinità',1]],book:{title:'Incantesimi preparati',spells:CLE},inv:['Mazza','Simbolo sacro','Pozione di cura']},
-  {id:'nyx',name:'Nyx',role:'stregona',color:'#e07be0',hp:20,ac:12,ab:[8,14,14,11,10,16],prof:['Arcano','Inganno','Persuasione'],slots:[4,2],cast:'CAR',res:[['Punti stregoneria',3]],book:{title:'Incantesimi conosciuti',spells:SOR},inv:['Bastone ritorto','Borsa di componenti','Pietra fortunata']}
+  {id:'aldric',name:'Aldric',role:'guerriero',color:'#e8a33d',hp:28,ac:18,ab:[16,12,15,9,11,10],prof:['Atletica','Intimidire','Percezione'],res:[['Recupero energie',1],['Azione impetuosa',1]],inv:['Spada lunga','Scudo di quercia','Torcia'],
+   sh:{cls:'Guerriero',sub:'Campione',sp:'Umano',bg:'Soldato',al:'Legale buono',size:'Media',hd:10,saves:['FOR','COS'],init:2,
+    atk:[['Spada lunga',5,'1d8+5','taglienti','versatile 1d10 · Fiaccare'],['Colpo senz\'armi',5,'4','contundenti','']],
+    feats:[['Stile di combattimento: Duello','Con un\'arma da mischia in una mano e nient\'altro, +2 ai danni.'],['Recupero energie','Azione bonus: recuperi 1d10 + 3 punti ferita. Torna con un riposo breve.'],['Azione impetuosa','Una volta per riposo ottieni un\'azione in più nel tuo turno.'],['Maestria nelle armi','Spada lunga, proprietà Fiaccare: chi colpisci ha svantaggio al suo prossimo tiro per colpire.'],['Critico migliorato','Campione: ottieni un colpo critico con 19 o 20 sul dado.'],['Atleta notevole','Campione: vantaggio all\'iniziativa e alle prove di Atletica.'],['Intraprendente','Umano: ottieni Ispirazione eroica dopo ogni riposo lungo.'],['Allerta','Talento: aggiungi la competenza all\'iniziativa e puoi scambiarla con un alleato.'],['Attaccante selvaggio','Talento del Soldato: una volta per turno tiri due volte i danni dell\'arma e tieni il migliore.']],
+    profs:[['Armature','Tutte le armature e gli scudi'],['Armi','Semplici e da guerra'],['Strumenti','Un gioco: dadi'],['Lingue','Comune, Nanico, Orchesco']],
+    pers:[['Tratti','Parla poco e controlla sempre dove sono le uscite.'],['Ideali','Proteggere chi non può farlo da solo.'],['Legami','Il suo vecchio reggimento, sciolto dopo una battaglia persa.'],['Difetti','Non sa tirarsi indietro davanti a una sfida.']]}},
+  {id:'elara',name:'Elara',role:'maga',color:'#7fc8f8',hp:17,ac:12,ab:[8,14,13,17,12,10],prof:['Arcano','Indagare','Percezione','Storia'],exp:['Arcano'],slots:[4,2],cast:'INT',book:{title:'Libro degli incantesimi',spells:WIZ},inv:['Bastone di frassino','Libro degli incantesimi','Candela'],
+   sh:{cls:'Maga',sub:'Invocatrice',sp:'Elfa (alta elfa)',bg:'Saggia',al:'Neutrale buona',size:'Media',hd:6,saves:['INT','SAG'],
+    atk:[['Dardo di fuoco',5,'1d10','fuoco','trucco · 36 m'],['Bastone di frassino',1,'1d6−1','contundenti','versatile 1d8']],
+    feats:[['Scurovisione','Vedi al buio fino a 18 metri, in sfumature di grigio.'],['Ascendenza fatata','Vantaggio ai tiri salvezza per non essere affascinata.'],['Trance','Il riposo lungo ti basta in 4 ore di meditazione.'],['Sensi acuti','Competenza in Percezione.'],['Alta elfa','Conosci il trucco Prestidigitazione.'],['Recupero arcano','Dopo un riposo breve recuperi slot fino a 2 livelli in tutto.'],['Adepto dei rituali','Lanci come rituale gli incantesimi rituali del tuo libro.'],['Studiosa','Maestria in Arcano: il bonus di competenza conta doppio.'],['Sapiente dell\'invocazione','Invocatrice: copi gli incantesimi di invocazione nel libro con metà tempo e spesa.'],['Trucchi potenziati','Invocatrice: anche se il bersaglio supera il tiro salvezza, subisce metà danni dai tuoi trucchi.']],
+    profs:[['Armature','Nessuna'],['Armi','Armi semplici'],['Strumenti','Strumenti da calligrafo'],['Lingue','Comune, Elfico, Draconico']],
+    pers:[['Tratti','Prende appunti su tutto, anche durante un combattimento.'],['Ideali','Il sapere va custodito, ma non nascosto.'],['Legami','Cerca il maestro scomparso che le ha lasciato il libro.'],['Difetti','Non sa resistere a un tomo proibito.']]}},
+  {id:'brann',name:'Brann',role:'ladro',color:'#ef6a5a',hp:21,ac:14,ab:[10,17,13,12,13,11],prof:['Acrobazia','Furtività','Rapidità di mano','Percezione','Indagare','Inganno'],exp:['Furtività','Rapidità di mano'],res:[['Attacco furtivo 2d6',0]],inv:['Grimaldelli','Pugnale','Corda'],
+   sh:{cls:'Ladro',sub:'Furfante',sp:'Halfling',bg:'Criminale',al:'Caotico neutrale',size:'Piccola',hd:8,saves:['DES','INT'],init:2,
+    atk:[['Pugnale',5,'1d4+3','perforanti','lancio 6/18 m · Incisione'],['Attacco furtivo','','+2d6','','una volta per turno, con vantaggio o alleato vicino']],
+    feats:[['Attacco furtivo','Una volta per turno +2d6 danni se hai vantaggio o un alleato vicino al bersaglio.'],['Gergo dei ladri','Conosci il linguaggio segreto dei ladri.'],['Azione scaltra','Azione bonus: scatto, disimpegno o nasconderti.'],['Mira salda','Azione bonus: vantaggio al prossimo attacco se non ti muovi.'],['Maestria nelle armi','Pugnale, proprietà Incisione: l\'attacco extra dell\'arma leggera fa parte dell\'azione.'],['Mani veloci','Furfante: con l\'azione bonus usi oggetti o la Rapidità di mano.'],['Lavoro in alto','Furfante: ti arrampichi senza rallentare e salti più lontano.'],['Coraggioso','Halfling: vantaggio ai tiri salvezza contro la paura.'],['Fortuna','Halfling: ritiri un 1 naturale su un d20.'],['Agilità halfling','Puoi attraversare lo spazio di creature più grandi.'],['Allerta','Talento del Criminale: competenza all\'iniziativa.']],
+    profs:[['Armature','Armature leggere'],['Armi','Semplici, e da guerra accurate o leggere'],['Strumenti','Arnesi da scasso'],['Lingue','Comune, Halfling, Gnomesco, Gergo dei ladri']],
+    pers:[['Tratti','Fa battute nei momenti peggiori.'],['Ideali','La libertà vale più di qualunque tesoro.'],['Legami','Deve un favore a una gilda che non dimentica.'],['Difetti','Se vede una serratura, deve aprirla.']]}},
+  {id:'sira',name:'Sira',role:'chierica',color:'#9be38f',hp:27,ac:18,ab:[13,10,14,10,16,12],prof:['Intuizione','Medicina','Persuasione','Religione'],slots:[4,2],cast:'SAG',res:[['Incanalare divinità',1]],book:{title:'Incantesimi preparati',spells:CLE},inv:['Mazza','Simbolo sacro','Pozione di cura'],
+   sh:{cls:'Chierica',sub:'Dominio della Vita',sp:'Nana',bg:'Accolita',al:'Neutrale buona',size:'Media',hd:8,saves:['SAG','CAR'],
+    atk:[['Mazza',3,'1d6+1','contundenti',''],['Fiamma sacra','CD 13','1d8','radiosi','trucco · salvezza su DES · 18 m']],
+    feats:[['Scurovisione','Vedi al buio fino a 36 metri.'],['Resilienza nanica','Resistenza al veleno e vantaggio ai tiri salvezza contro l\'avvelenamento.'],['Robustezza nanica','+1 punto ferita massimo per livello.'],['Sensibilità alla pietra','Azione bonus: per 10 minuti percepisci le vibrazioni nella pietra entro 18 metri.'],['Ordine divino: Protettrice','Competenza in armature pesanti e armi da guerra.'],['Incanalare divinità','Scintilla divina o Scacciare non morti. Torna con un riposo breve o lungo.'],['Discepola della vita','Le tue cure con slot ridanno 2 + livello dello slot PF in più.'],['Preservare la vita','Incanalare divinità: distribuisci fino a 15 PF tra creature vicine.'],['Iniziato alla magia','Talento dell\'Accolita: due trucchi e un incantesimo di 1° livello da chierico.']],
+    profs:[['Armature','Tutte le armature e gli scudi'],['Armi','Semplici e da guerra'],['Strumenti','Strumenti da calligrafo'],['Lingue','Comune, Nanico, Gigante']],
+    pers:[['Tratti','Offre da mangiare a chiunque, anche ai nemici catturati.'],['Ideali','Ogni vita merita una seconda possibilità.'],['Legami','Il santuario di montagna dove è cresciuta.'],['Difetti','Si fida troppo di chi chiede aiuto.']]}},
+  {id:'nyx',name:'Nyx',role:'stregona',color:'#e07be0',hp:23,ac:15,ab:[8,14,14,11,10,16],prof:['Arcano','Inganno','Persuasione','Storia'],slots:[4,2],cast:'CAR',res:[['Punti stregoneria',3]],book:{title:'Incantesimi conosciuti',spells:SOR},inv:['Bastone ritorto','Borsa di componenti','Pietra fortunata'],
+   sh:{cls:'Stregona',sub:'Stregoneria draconica',sp:'Tiefling (infernale)',bg:'Saggia',al:'Caotica buona',size:'Media',hd:6,saves:['COS','CAR'],
+    atk:[['Dardo di fuoco',5,'1d10','fuoco','trucco · 36 m'],['Bastone ritorto',1,'1d6−1','contundenti','versatile 1d8']],
+    feats:[['Scurovisione','Vedi al buio fino a 18 metri.'],['Eredità infernale','Resistenza al fuoco, trucco Dardo di fuoco e, dal 3° livello, Rimprovero infernale.'],['Presenza ultraterrena','Conosci il trucco Taumaturgia.'],['Stregoneria innata','Azione bonus, per 1 minuto: CD +1 e vantaggio agli attacchi con incantesimi.'],['Fonte della magia','Trasformi punti stregoneria in slot e viceversa.'],['Metamagia','Incantesimo rapido e Incantesimo sottile.'],['Resilienza draconica','+1 PF per livello; senza armatura CA 10 + DES + CAR.'],['Iniziato alla magia','Talento della Saggia: due trucchi e un incantesimo di 1° livello da mago.']],
+    profs:[['Armature','Nessuna'],['Armi','Armi semplici'],['Strumenti','Strumenti da calligrafo'],['Lingue','Comune, Draconico, Goblin']],
+    pers:[['Tratti','Sorride quando ha paura.'],['Ideali','Nessuno sceglie da chi nasce, ma tutti scelgono chi diventare.'],['Legami','Una sorella minore rimasta al villaggio.'],['Difetti','Usa la magia anche quando basterebbe parlare.']]}}
 ];
 const mod=s=>Math.floor((s-10)/2),fmt=n=>(n>=0?'+':'−')+Math.abs(n);
 const abMod=(p,a)=>mod(p.ab[ABS.indexOf(a)]);
-const skillMod=(p,k)=>abMod(p,SKILLS[k])+(p.prof.includes(k)?2:0);
+const skillMod=(p,k)=>abMod(p,SKILLS[k])+(p.prof.includes(k)?((p.exp||[]).includes(k)?4:2):0);
+const saveMod=(p,a)=>abMod(p,a)+(p.sh.saves.includes(a)?2:0);
+const initMod=p=>abMod(p,'DES')+(p.sh.init||0);
 let me=PLAYERS[0];
 const TEXT_SIZES=[['normale',1],['grande',1.18],['molto grande',1.36]];
 let ts=1;try{const v=+localStorage.getItem('rpvr-ts');if(v>=0&&v<3)ts=v}catch(e){}
@@ -429,7 +456,7 @@ function closeRadial(){radial=null;rbExam.visible=rbTake.visible=rbFlag.visible=
 
 /* ---------- Stato del personaggio (5e) ---------- */
 const live={};
-const S=()=>live[me.id]||(live[me.id]={hp:me.hp,slots:(me.slots||[]).slice(),res:(me.res||[]).map(r=>r[1])});
+const S=()=>live[me.id]||(live[me.id]={hp:me.hp,slots:(me.slots||[]).slice(),res:(me.res||[]).map(r=>r[1]),tmp:0,ds:[0,0],hd:3,insp:me.sh.sp==='Umano'});
 const checks={};
 function ping(o){if(room$)room$.presence(Object.assign({pl:me.id,t:Date.now()},o)).catch(()=>{})}
 
@@ -440,7 +467,7 @@ function drawHud(){const P=me,L=S();const k=JSON.stringify([P.id,L]);if(k===hudK
   const x=40;c.textBaseline='middle';c.textAlign='left';c.fillStyle='#fbf1dc';c.font=`700 64px ${FB}`;c.fillText('PF',x,78);
   const bx=x+100,bw=700,by=50,bh=56;rr(c,bx,by,bw,bh,28);c.fillStyle='#3a1a14';c.fill();const f=Math.max(0,Math.min(1,L.hp/P.hp));
   if(L.hp>0){rr(c,bx,by,Math.max(bh,bw*f),bh,28);c.fillStyle=f>.5?'#4fae4a':f>.25?'#d89a28':'#d8433a';c.fill()}
-  c.fillStyle='#fff';c.textAlign='center';c.font=`700 50px ${FB}`;c.fillText(L.hp+' / '+P.hp,bx+bw/2,80);
+  c.fillStyle='#fff';c.textAlign='center';c.font=`700 50px ${FB}`;c.fillText(L.hp+' / '+P.hp+(L.tmp?'   +'+L.tmp+' temp':''),bx+bw/2,80);
   c.textAlign='left';c.fillStyle='#fbf1dc';c.font=`700 64px ${FB}`;c.fillText('CA '+P.ac,bx+bw+44,78);
   let xx=x;const y2=200;c.font=`600 52px ${FB}`;
   const pips=(label,cur,max,col)=>{c.fillStyle='#c9b896';c.fillText(label,xx,y2);xx+=c.measureText(label).width+14;for(let i=0;i<max;i++){c.beginPath();c.arc(xx+20,y2,17,0,7);if(i<cur){c.fillStyle=col;c.fill()}else{c.lineWidth=5;c.strokeStyle=col;c.stroke()}xx+=46}xx+=30};
@@ -454,17 +481,19 @@ die.renderOrder=30;die.visible=false;scene.add(die);
 {const e=new THREE.LineSegments(new THREE.EdgesGeometry(die.geometry),new THREE.LineBasicMaterial({color:0xf0c060,depthTest:false,fog:false}));e.renderOrder=31;die.add(e)}
 const dieRes=card(1.8,.42,1400);dieRes.renderOrder=32;
 let roll=null;
-function rollD20(label,m,dc,cb){const[y,p]=ypOf(fwd());const d=1+Math.floor(Math.random()*20);
-  roll={t:0,dur:1.4,yaw:y,pitch:Math.max(-12,Math.min(10,p)),d,m,tot:d+m,label,dc,cb,spin:new V3(8+Math.random()*12,8+Math.random()*12,4+Math.random()*8),shown:false};
+function rollDice(f,crit){const t=String(f).replace(/−/g,'-').match(/^(\d+)d(\d+)\s*([+-]\s*\d+)?$/);if(!t)return null;let n=0;const k=+t[1]*(crit?2:1);for(let i=0;i<k;i++)n+=1+Math.floor(Math.random()*+t[2]);return Math.max(1,n+(t[3]?+t[3].replace(/\s/g,''):0))}
+function rollD20(label,m,dc,cb,o){o=o||{};const[y,p]=ypOf(fwd());const a=1+Math.floor(Math.random()*20),b=1+Math.floor(Math.random()*20),adv=o.adv||0,d=adv>0?Math.max(a,b):adv<0?Math.min(a,b):a;
+  roll={t:0,dur:1.4,yaw:y,pitch:Math.max(-12,Math.min(10,p)),d,m,tot:d+m,label,dc,cb,adv,pair:[a,b],dmg:o.dmg?rollDice(o.dmg,d===20):null,dmgF:o.dmg,typ:o.typ||'',spin:new V3(8+Math.random()*12,8+Math.random()*12,4+Math.random()*8),shown:false};
   die.visible=true;dieRes.visible=false;tag.visible=false}
 function showRoll(r){const{c,pw,ph}=dieRes.userData;c.clearRect(0,0,pw,ph);rr(c,4,4,pw-8,ph-8,44);c.fillStyle='rgba(18,11,7,.95)';c.fill();
   const ok=r.dc==null?null:r.tot>=r.dc;c.lineWidth=6;c.strokeStyle=r.d===20?'#7fe07a':r.d===1?'#e0574a':'#d9a441';c.stroke();
   c.beginPath();c.arc(150,ph/2,110,0,7);c.fillStyle=r.d===20?'#2f6b2c':r.d===1?'#7a1f18':'#5a1010';c.fill();
   c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font=`700 130px ${FB}`;c.fillText(String(r.d),150,ph/2+6);
   c.textAlign='left';c.fillStyle='#fbf1dc';fitLine(c,`${r.label}: ${r.d} ${fmt(r.m)} = ${r.tot}`,300,ph*.38,pw-340,84,`700 #px ${FB}`);
-  c.fillStyle=ok===true?'#8fe08a':ok===false?'#ff8a7a':'#c9b896';fitLine(c,r.d===20?'Venti naturale!':r.d===1?'Uno naturale…':ok===true?'Successo':ok===false?'Fallimento':'Il risultato va al master',300,ph*.76,pw-340,66,`600 #px ${FB}`);
+  const l2=[r.adv?(r.adv>0?'Vantaggio':'Svantaggio')+` (${r.pair[0]} e ${r.pair[1]})`:'',r.d===20?'Venti naturale!':r.d===1?'Uno naturale…':ok===true?'Successo':ok===false?'Fallimento':r.dmg!=null?`Se colpisce: ${r.dmg} danni ${r.typ}`:'Il risultato va al master'].filter(Boolean).join(' · ');
+  c.fillStyle=ok===true?'#8fe08a':ok===false?'#ff8a7a':'#c9b896';fitLine(c,l2,300,ph*.76,pw-340,66,`600 #px ${FB}`);
   done(dieRes);placeAt(dieRes,r.yaw,r.pitch-11,2.1);dieRes.visible=true;
-  ping({roll:{label:r.label,d:r.d,m:r.m,tot:r.tot}});if(r.cb)r.cb(ok)}
+  ping({roll:{label:r.label,d:r.d,m:r.m,tot:r.tot,adv:r.adv,dmg:r.dmg}});if(r.cb)r.cb(ok,r)}
 function updateRoll(dt){if(!roll)return;roll.t+=dt;const k=Math.min(1,roll.t/roll.dur);
   const base=dirOf(roll.yaw,roll.pitch).multiplyScalar(1.6);die.position.copy(base).add(new V3(0,Math.abs(Math.sin(k*Math.PI*3))*(1-k)*.22,0));
   const s=(1-k)*(1-k);die.rotation.x+=roll.spin.x*s*dt;die.rotation.y+=roll.spin.y*s*dt;die.rotation.z+=roll.spin.z*s*dt;
@@ -503,36 +532,81 @@ const detailBtns=()=>[dbHint,dbCheck,dbClose].filter(b=>b.visible);
 // Si apre davanti allo sguardo e resta lì. Sinistra/destra cambiano scheda, giù scende di una riga,
 // su risale e dalla prima riga esce, il centrale apre o attiva la riga.
 const down=card(2.3,1.5,1300);let downOpen=false,downTab=0,pmRow=0;
-const tabs=['Scheda','Zaino','Indizi','Magia'].map((n,i)=>button(.6,.22,n,()=>{downTab=i;pmRow=0;drawDown()}));
+const tabs=['Scheda','Zaino','Indizi','Magia'].map((n,i)=>button(.6,.22,n,()=>{downTab=i;pmRow=0;pmWin=0;pmSec=-1;pmText=null;drawDown()}));
 const nTabs=()=>me.book?4:3;
 const PM_VIS=5,rowObjs=[...Array(PM_VIS)].map(()=>new THREE.Object3D());
-let pmWin=0,pmRowsCache=[];
+let pmWin=0,pmRowsCache=[],pmVis=PM_VIS,pmGeo={y:176,rh:150};
+// Scheda del personaggio: una riga per sezione, il centrale apre la pagina della sezione
+const SECS=['Identità','Caratteristiche e salvezze','Combattimento','Abilità','Privilegi e tratti','Competenze e lingue','Personalità'];
+const AB_NAMES={FOR:'Forza',DES:'Destrezza',COS:'Costituzione',INT:'Intelligenza',SAG:'Saggezza',CAR:'Carisma'};
+let pmSec=-1,pmSecRow=0,pmText=null;
+const dots=(n,of)=>'●'.repeat(n)+'○'.repeat(Math.max(0,of-n));
+function secSummary(i){const P=me,h=P.sh,L=S();const b=ABS.reduce((a,x,j)=>P.ab[j]>P.ab[ABS.indexOf(a)]?x:a,'FOR');
+  return[h.sp+' · '+h.bg+' · '+h.al,`${b} ${P.ab[ABS.indexOf(b)]} (${fmt(abMod(P,b))}) · competenza +2`,`CA ${P.ac} · PF ${L.hp}/${P.hp}${L.tmp?' +'+L.tmp:''} · iniziativa ${fmt(initMod(P))}`,
+    `18 abilità, ${P.prof.length} con competenza`,h.feats.length+' privilegi e tratti',h.profs[3][1],h.pers[0][1]][i]}
+const openText=(title,text)=>()=>{pmText={title,text};drawDown()};
+// finestra a elenco che poi riporta al menu
+function menuList(title,items){setDown(false);const[y,p]=ypOf(fwd());openList(title,items.map(it=>({label:it.label,main:it.main,act:()=>{closeList();it.act();setDown(true)}})),y,p,()=>setDown(true))}
+function setTmp(v){const L=S();L.tmp=Math.max(0,Math.min(99,v));hudKey='';lastSent=[999,999]}
+function markDeath(i,d){const L=S();L.ds[i]=Math.max(0,Math.min(3,L.ds[i]+d));hudKey='';lastSent=[999,999];
+  if(L.ds[0]>=3){L.ds=[0,0];notify(me.name+' è stabile')}else if(L.ds[1]>=3)notify('Tre fallimenti: parlane con il master')}
+function secRows(i){const P=me,h=P.sh,L=S(),lv=3;
+  if(i===0)return[{label:'Classe',right:h.cls+' '+lv+'°'},{label:'Sottoclasse',right:h.sub},{label:'Specie',right:h.sp},{label:'Background',right:h.bg},{label:'Allineamento',right:h.al},
+    {label:'Taglia e velocità',right:h.size+' · 9 m'},{label:'Punti esperienza',right:'900 / 2700'}];
+  if(i===1)return ABS.map(a=>({key:'ts:'+a,label:'Tiro salvezza su '+AB_NAMES[a],right:fmt(saveMod(P,a))+(h.saves.includes(a)?' ●':''),good:h.saves.includes(a),act:()=>propose({key:'ts:'+a,label:'Tiro salvezza su '+AB_NAMES[a],m:saveMod(P,a)})}))
+    .concat([{label:'Bonus di competenza',right:'+2'},{label:'Percezione passiva',right:String(10+skillMod(P,'Percezione'))},
+      {label:'Ispirazione eroica',right:L.insp?'sì':'no',act:()=>{L.insp=!L.insp;drawDown()}}]);
+  if(i===2)return[{label:'Classe armatura',right:String(P.ac)},{label:'Punti ferita',right:L.hp+' / '+P.hp},
+    {label:'PF temporanei',right:String(L.tmp),sub:'Li gestite tu e il master',act:()=>menuList('PF temporanei: '+L.tmp,[{label:'Aggiungi 1',main:true,act:()=>setTmp(L.tmp+1)},{label:'Aggiungi 5',act:()=>setTmp(L.tmp+5)},{label:'Togli 1',act:()=>setTmp(L.tmp-1)},{label:'Azzera',act:()=>setTmp(0)}])},
+    {key:'init',label:'Iniziativa',right:fmt(initMod(P)),act:()=>propose({key:'init',label:'Iniziativa',m:initMod(P)})},
+    {label:'Velocità',right:'9 m'},
+    {label:'Dadi vita',right:L.hd+' / '+lv+' d'+h.hd,sub:'Si spendono durante un riposo breve',act:()=>menuList('Dadi vita: '+L.hd+' su '+lv,[{label:'Usa un dado vita',main:true,act:()=>{if(!L.hd){notify('Nessun dado vita rimasto');return}L.hd--;const n=Math.max(1,1+Math.floor(Math.random()*h.hd)+abMod(P,'COS'));L.hp=Math.min(P.hp,L.hp+n);hudKey='';lastSent=[999,999];notify(`Dado vita: recuperi ${n} PF`)}}])},
+    {key:'morte',label:'Tiri contro la morte',right:'✔ '+dots(L.ds[0],3)+'  ✖ '+dots(L.ds[1],3),sub:'Li gestite tu e il master',act:()=>menuList('Tiri contro la morte',[
+      {label:'Proponi il tiro al master',main:true,act:()=>propose({key:'morte',label:'Tiro contro la morte',m:0,dc:10,cb:deathCb})},
+      {label:'Segna un successo',act:()=>markDeath(0,1)},{label:'Segna un fallimento',act:()=>markDeath(1,1)},{label:'Azzera',act:()=>{L.ds=[0,0];hudKey='';lastSent=[999,999]}}])}]
+    .concat(h.atk.map(a=>{const[n,b,dmg,typ,note]=a,sub=[dmg+(typ?' '+typ:''),note].filter(Boolean).join(' · ');
+      if(typeof b==='number')return{key:'atk:'+n,label:n,right:fmt(b),sub,act:()=>propose({key:'atk:'+n,label:'Attacco: '+n,m:b,dmg,typ})};
+      return{label:n,right:String(b||dmg),sub,act:openText(n,sub)}}));
+  if(i===3)return Object.keys(SKILLS).map(k=>{const m=skillMod(P,k),pr=P.prof.includes(k),ex=(P.exp||[]).includes(k);
+    return{key:'sk:'+k,label:k+' ('+SKILLS[k]+')',right:fmt(m)+(ex?' ●●':pr?' ●':''),good:pr,act:()=>propose({key:'sk:'+k,label:'Prova di '+k,m})}});
+  const L2=i===4?h.feats:i===5?h.profs:h.pers;
+  return L2.map(([t,x])=>({label:t,sub:x,act:openText(t,x)}))}
 function pmRows(){const P=me,L=S();
-  if(downTab===0)return P.prof.map(k=>({label:'Prova di '+k,right:fmt(skillMod(P,k)),act:()=>{setDown(false);rollD20(k,skillMod(P,k),null)}}));
+  if(downTab===0){if(pmSec<0)return SECS.map((n,i)=>({label:n,right:secSummary(i),act:()=>{pmSecRow=pmRow;pmSec=i;pmRow=0;pmWin=0;drawDown()}}));
+    return secRows(pmSec).map(r=>pend&&r.key&&pend.key===r.key?Object.assign({},r,{right:'in attesa…',wait:true}):r)}
   if(downTab===1)return inv().map(it=>({label:it.name,sub:it.desc,item:it,act:()=>openItemActions(it)}));
   if(downTab===2){const out=[];seen.forEach(id=>{const h=SCENE.hotspots.find(q=>q.id===id.replace('*',''));if(!h)return;
       out.push({label:id.endsWith('*')?h.secretTitle:h.title,sub:id.endsWith('*')?'Scoperto con una prova':h.label,act:()=>{setDown(false);openDetail(h)}})});return out}
   return P.book.spells.map((q,i)=>({label:q.n,right:q.lv?q.lv+'°':'trucco',act:()=>{bookI=i;setDown(false);openBook()}}))}
 function drawDown(){const m=down,{c,pw,ph}=m.userData;panelBg(m);const s=TS(),P=me,L=S();
   tabs.forEach((b,i)=>{b.userData.style=i===downTab?'main':'plain';drawButton(b)});
-  const rows=pmRowsCache=pmRows();if(pmRow>=rows.length)pmRow=Math.max(0,rows.length-1);
-  if(pmRow<pmWin)pmWin=pmRow;if(pmRow>=pmWin+PM_VIS)pmWin=pmRow-PM_VIS+1;pmWin=Math.max(0,Math.min(pmWin,rows.length-PM_VIS));
-  const x=56,full=pw-112,withPrev=downTab===1,mw=withPrev?full*.62:full;let y=150;
+  const x=56,full=pw-112;let y=150;
   c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle='#f0c060';
-  const head={0:P.name+', '+P.role+' di 3° livello',1:'Zaino di '+P.name,2:'Indizi raccolti',3:P.book?P.book.title:''}[downTab];
+  if(pmText){fitLine(c,pmText.title,x,y,full,72,`700 #px ${FT}`);block(c,pmText.text,x,y+40,full,ph-y-130,76*s,500,'#fbf1dc');
+    c.fillStyle='#8a7a60';c.textAlign='center';c.font=`500 ${Math.round(34*s)}px ${FB}`;c.fillText('centrale, su, sinistra o destra: torna indietro',pw/2,ph-26);done(m);placePreview(null);pmRowsCache=[];return}
+  const rows=pmRowsCache=pmRows();if(pmRow>=rows.length)pmRow=Math.max(0,rows.length-1);
+  const withPrev=downTab===1,mw=withPrev?full*.62:full;
+  const head={0:pmSec<0?P.name+', '+P.sh.cls.toLowerCase()+' di 3° livello':SECS[pmSec],1:'Zaino di '+P.name,2:'Indizi raccolti',3:P.book?P.book.title:''}[downTab];
   fitLine(c,head,x,y,full,72,`700 #px ${FT}`);y+=26;
-  if(downTab===0){c.fillStyle='#fbf1dc';fitLine(c,`PF ${L.hp}/${P.hp}   CA ${P.ac}   `+ABS.map((a,i)=>a+' '+P.ab[i]).join('  '),x,y+46,full,44*s,`600 #px ${FB}`);y+=66}
+  if(downTab===0&&pmSec===1){const n=6,g=16,bw=(full-g*(n-1))/n,bh=186*Math.min(s,1.15);
+    ABS.forEach((a,i)=>{const bx=x+i*(bw+g);rr(c,bx,y+12,bw,bh,16);c.fillStyle='rgba(0,0,0,.25)';c.fill();c.lineWidth=3;c.strokeStyle='#7a5a28';c.stroke();
+      c.textAlign='center';c.fillStyle='#f0c060';c.font=`700 ${Math.round(38*s)}px ${FB}`;c.fillText(a,bx+bw/2,y+12+bh*.26);
+      c.fillStyle='#fff';c.font=`700 ${Math.round(64*s)}px ${FB}`;c.fillText(String(P.ab[i]),bx+bw/2,y+12+bh*.64);
+      c.fillStyle='#e8d6a8';c.font=`700 ${Math.round(44*s)}px ${FB}`;c.fillText(fmt(abMod(P,a)),bx+bw/2,y+12+bh*.92)});
+    c.textAlign='left';y+=bh+24}
   if(downTab===3){const cm=abMod(P,P.cast);c.fillStyle='#c9b896';fitLine(c,`CD ${8+2+cm} · attacco ${fmt(2+cm)} · slot `+(P.slots||[]).map((mx,i)=>`${i+1}°: ${L.slots[i]}/${mx}`).join('  '),x,y+46,full,42*s,`600 #px ${FB}`);y+=66}
   if(!rows.length){block(c,{1:'Lo zaino è vuoto.',2:'Ancora nessun indizio. Guarda un oggetto luminoso e premi il centrale.'}[downTab]||'',x,y+20,full,ph-y-60,62*s,500,'#c9b896',true);done(m);placePreview(null);return}
-  const rh=Math.min(150*s,(ph-y-70)/PM_VIS);
-  for(let i=pmWin;i<Math.min(rows.length,pmWin+PM_VIS);i++){const r=rows[i],sel=i===pmRow,ry=y+(i-pmWin)*rh+10;
+  const avail=ph-y-70;pmVis=Math.max(2,Math.min(PM_VIS,Math.floor(avail/((rows.some(r=>r.sub)?135:118)*s))));const rh=Math.min(150*s,avail/pmVis);pmGeo={y,rh};
+  if(pmRow<pmWin)pmWin=pmRow;if(pmRow>=pmWin+pmVis)pmWin=pmRow-pmVis+1;pmWin=Math.max(0,Math.min(pmWin,rows.length-pmVis));
+  for(let i=pmWin;i<Math.min(rows.length,pmWin+pmVis);i++){const r=rows[i],sel=i===pmRow,ry=y+(i-pmWin)*rh+10;
     if(sel){rr(c,x-18,ry,mw+36,rh-12,18);c.fillStyle='rgba(217,164,65,.28)';c.fill();c.lineWidth=5;c.strokeStyle='#f0c060';c.stroke()}
-    c.fillStyle=sel?'#fff':'#fbf1dc';const ty=ry+(r.sub?rh*.44:rh*.6);
-    fitLine(c,r.label,x,ty,mw-(r.right?170:0),74*s,`${sel?700:600} #px ${FB}`);
-    if(r.right){c.textAlign='right';c.fillStyle='#f0c060';fitLine(c,r.right,x+mw,ty,160,64*s,`700 #px ${FB}`);c.textAlign='left'}
+    const ty=ry+(r.sub?rh*.44:rh*.6);let rw=0;
+    if(r.right){const big=downTab===0&&pmSec<0;c.font=`${big?500:700} ${Math.round((big?44:64)*s)}px ${FB}`;rw=Math.min(mw*(big?.56:.5),c.measureText(r.right).width+8);
+      c.textAlign='right';c.fillStyle=r.wait?'#c8a8ff':r.good?'#8fe08a':big?'#c9b896':'#f0c060';fitLine(c,r.right,x+mw,ty,rw,(big?44:64)*s,`${big?500:700} #px ${FB}`);c.textAlign='left'}
+    c.fillStyle=sel?'#fff':'#fbf1dc';fitLine(c,r.label,x,ty,mw-(rw?rw+30:0),74*s,`${sel?700:600} #px ${FB}`);
     if(r.sub){c.fillStyle='#c9b896';fitLine(c,r.sub,x,ry+rh*.84,mw,44*s,`500 #px ${FB}`)}}
-  c.fillStyle='#8a7a60';c.textAlign='center';c.font=`500 ${Math.round(34*s)}px ${FB}`;
-  if(rows.length>PM_VIS)c.fillText(`${pmRow+1} di ${rows.length}`,x+mw/2,ph-26);
+  const foot=[rows.length>pmVis?`${pmRow+1} di ${rows.length}`:'',downTab===0&&pmSec>=0?'sinistra o destra: torna alla scheda':downTab===0?'centrale: apri la sezione':''].filter(Boolean).join(' · ');
+  c.fillStyle='#8a7a60';c.textAlign='center';c.font=`500 ${Math.round(34*s)}px ${FB}`;if(foot)c.fillText(foot,x+mw/2,ph-26);
   done(m);placePreview(withPrev&&rows[pmRow]?rows[pmRow].item:null)}
 let setPinned=false;
 function setDown(open){downOpen=open;down.visible=open;tabs.forEach((b,i)=>b.visible=open&&i<nTabs());
@@ -546,13 +620,38 @@ function pmFollow(dt){if(!downOpen)return;const[y,p]=ypOf(fwd());_pmB.position.c
   const n=nTabs();tabs.forEach((b,i)=>b.visible&&placeRel(b,down,(i-(n-1)/2)*.66,.86));
   if(preview.obj){placeRel(preview.obj,down,.68,-.12);preview.obj.position.addScaledVector(new V3(0,0,1).applyQuaternion(down.quaternion),.25);preview.obj.rotation.set(0,0,0);preview.obj.quaternion.copy(down.quaternion);preview.obj.rotateY(performance.now()/1400)}}
 function pmMove(k){const n=nTabs(),rows=pmRowsCache;
-  if(k==='left'||k==='right'){downTab=(downTab+(k==='right'?1:n-1))%n;pmRow=0;pmWin=0;drawDown();return}
+  if(pmText){if(k!=='down'){pmText=null;drawDown()}return}
+  if(downTab===0&&pmSec>=0&&(k==='left'||k==='right'||(k==='up'&&pmRow<=0))){pmRow=pmSecRow;pmSec=-1;pmWin=0;drawDown();return}
+  if(k==='left'||k==='right'){downTab=(downTab+(k==='right'?1:n-1))%n;pmRow=0;pmWin=0;pmSec=-1;drawDown();return}
   if(k==='up'){if(pmRow<=0)setDown(false);else{pmRow--;drawDown()}return}
   if(k==='down'){if(pmRow<rows.length-1){pmRow++;drawDown()}return}
-  if(k==='sel'){const r=rows[pmRow];if(r)r.act()}}
+  if(k==='sel'){const r=rows[pmRow];if(r&&r.act)r.act()}}
 // riga indicata con lo sguardo o col mouse: coordinate uv sul pannello
-function pmRowAt(uv){const{ph}=down.userData,s=TS();let y=176+((downTab===0||downTab===3)?66:0);const rh=Math.min(150*s,(ph-y-70)/PM_VIS);
-  const py=(1-uv.y)*ph,i=Math.floor((py-y-10)/rh);if(i<0||i>=PM_VIS||uv.x>(downTab===1?.68:.97))return -1;const r=pmWin+i;return r<pmRowsCache.length?r:-1}
+function pmRowAt(uv){if(pmText)return -1;const{ph}=down.userData,{y,rh}=pmGeo;
+  const py=(1-uv.y)*ph,i=Math.floor((py-y-10)/rh);if(i<0||i>=pmVis||uv.x>(downTab===1?.68:.97))return -1;const r=pmWin+i;return r<pmRowsCache.length?r:-1}
+
+/* ---------- Proposta di tiro al master: il giocatore propone, il master accetta (con CD e vantaggio) o rifiuta ---------- */
+let pend=null;const pendC=card(1.6,.24,1100);
+function drawPend(){if(!pend)return;const{c,pw,ph}=pendC.userData;c.clearRect(0,0,pw,ph);rr(c,4,4,pw-8,ph-8,30);c.fillStyle='rgba(30,16,40,.94)';c.fill();c.lineWidth=4;c.strokeStyle='#a77bf0';c.stroke();
+  c.fillStyle='#e8dcff';c.textAlign='center';c.textBaseline='middle';fitLine(c,'In attesa del master · '+pend.label+(pend.dc?'':' '+fmt(pend.m)),pw/2,ph/2+3,pw-60,ph*.4*TS(),`600 #px ${FB}`);done(pendC)}
+function propose(o){if(pend&&pend.key===o.key){cancelPropose();return}if(pend)cancelPropose(true);
+  pend=Object.assign({id:Math.random().toString(36).slice(2,9),at:performance.now()},o);
+  sendEvt({to:'master',kind:'propose',pid:pend.id,label:o.label,m:o.m});
+  if(simOn)pend.simAt=performance.now()+2600;
+  notify('Hai proposto al master: '+o.label);drawPend();if(downOpen)drawDown()}
+function cancelPropose(silent){if(!pend)return;sendEvt({to:'master',kind:'cancel',pid:pend.id});pend=null;pendC.visible=false;if(!silent)notify('Proposta annullata');if(downOpen)drawDown()}
+function masterAnswer(d){if(!pend||!d||d.pid!==pend.id)return;const o=pend;pend=null;pendC.visible=false;
+  if(!d.ok){notify('Il master non accetta: '+o.label);if(downOpen)drawDown();return}
+  const dc=Number.isFinite(d.dc)?d.dc:o.dc!=null?o.dc:null,adv=d.adv>0?1:d.adv<0?-1:0;
+  setDown(false);notify('Il master accetta'+(Number.isFinite(d.dc)?' · CD '+d.dc:'')+(adv>0?' · con vantaggio':adv<0?' · con svantaggio':''));
+  rollD20(o.label,o.m,dc,o.cb||null,{adv,dmg:o.dmg,typ:o.typ})}
+function updatePend(now,dt){if(!pend||state!=='play'){pendC.visible=false;return}
+  if(pend.simAt&&now>pend.simAt){masterAnswer({pid:pend.id,ok:true});return}
+  if(now-pend.at>120000){pend=null;pendC.visible=false;notify('Il master non ha risposto: riprova');return}
+  const[y,p]=ypOf(fwd());const want=dirOf(y,Math.min(70,p+(downOpen?28:28))).multiplyScalar(2.3);
+  if(!pendC.visible){pendC.position.copy(want);pendC.visible=true}else pendC.position.lerp(want,1-Math.exp(-dt*6));pendC.lookAt(0,0,0)}
+function deathCb(ok,r){const L=S();if(r.d===20){L.hp=1;L.ds=[0,0];notify('Venti naturale: torni in piedi con 1 PF')}
+  else if(r.d===1)markDeath(1,2);else markDeath(ok?0:1,1);hudKey='';if(downOpen)drawDown()}
 
 /* ---------- Oggetti in 3D: anteprima nello zaino e oggetto mostrato al gruppo ---------- */
 function itemMesh(name){const n=String(name).toLowerCase(),g=new THREE.Group();
@@ -592,13 +691,14 @@ let lastTaken=null;
 /* ---------- Finestra a elenco: azioni su un oggetto o verso un compagno ---------- */
 const lp=card(1.7,2.05,900);let lpOn=false;
 const lpBtns=[...Array(6)].map(()=>button(1.4,.24,'',()=>{}));
-function openList(title,items,yaw,pitch){closeRadial();tag.visible=false;lpOn=true;
-  placeAt(lp,yaw,Math.max(-10,Math.min(14,pitch)),2.3);const{c,pw,ph}=lp.userData;panelBg(lp);c.fillStyle='#f0c060';c.textAlign='center';c.textBaseline='alphabetic';
+let lpBack=null;
+function openList(title,items,yaw,pitch,back){closeRadial();tag.visible=false;lpOn=true;lpBack=back||null;
+  placeAt(lp,yaw,Math.max(-26,Math.min(14,pitch-15)),2.3);const{c,pw,ph}=lp.userData;panelBg(lp);c.fillStyle='#f0c060';c.textAlign='center';c.textBaseline='alphabetic';
   fitLine(c,title,pw/2,96,pw-80,58,`700 #px ${FT}`);done(lp);lp.visible=true;
-  const all=items.concat([{label:'Chiudi',act:()=>closeList()}]).slice(0,lpBtns.length);
+  const all=items.concat([{label:'Chiudi',act:()=>{const bk=lpBack;closeList();if(bk)bk()}}]).slice(0,lpBtns.length);
   lpBtns.forEach((b,i)=>{const it=all[i];b.visible=!!it;if(!it)return;b.userData.label=it.label;b.userData.style=it.main?'main':'plain';b.userData.act=()=>{it.act()};placeRel(b,lp,0,.62-i*.3);drawButton(b)});
   setFocus(lpBtns[0])}
-function closeList(){lpOn=false;lp.visible=false;lpBtns.forEach(b=>b.visible=false)}
+function closeList(){lpOn=false;lpBack=null;lp.visible=false;lpBtns.forEach(b=>b.visible=false)}
 const lpVisible=()=>lpBtns.filter(b=>b.visible);
 function openItemActions(it){const[y,p]=ypOf(fwd());setDown(false);
   openList(it.name,[showing===it.name?{label:'Smetti di mostrarlo',main:true,act:()=>{closeList();setShowing(null)}}:
@@ -822,14 +922,20 @@ if(window.claude&&typeof window.claude.use==='function'){
           const ev=s.evt;if(ev&&typeof ev==='object'&&ev.to===me.id&&typeof ev.id==='string'&&!seenEvt.has(ev.id)){seenEvt.add(ev.id);handleEvt(ev)}}});
       const n=realPeers.size;if(n)$('#peersNote').textContent=`Collegati adesso: ${n} ${n===1?'altra persona':'altre persone'}. I loro sguardi sostituiscono i compagni simulati.`;
     },()=>{});
-    r.on('master',msg=>{const d=msg&&msg.data||{},t=d.text;if(typeof t==='string'&&state==='play'){const[y,p]=ypOf(fwd());const rq=d.roll&&typeof d.roll.skill==='string'&&SKILLS[d.roll.skill]?{skill:d.roll.skill,dc:Number.isFinite(d.roll.dc)?d.roll.dc:null}:null;showMaster(t.slice(0,400),y,p,rq)}},()=>{});
+    r.on('master',msg=>{const d=msg&&msg.data||{},t=d.text;if(typeof t==='string'&&state==='play'){const[y,p]=ypOf(fwd());const rq=d.roll&&typeof d.roll.skill==='string'&&SKILLS[d.roll.skill]?{skill:d.roll.skill,dc:Number.isFinite(d.roll.dc)?d.roll.dc:null}:null;showMaster(t.slice(0,400),y,p,rq)}
+      if(state!=='play')return;
+      if(d.answer&&typeof d.answer==='object')masterAnswer({pid:d.answer.pid,ok:!!d.answer.ok,dc:Number.isFinite(d.answer.dc)?d.answer.dc:undefined,adv:+d.answer.adv||0});
+      const st=d.set;if(st&&typeof st==='object'&&st.pl===me.id){const L=S();
+        if(Number.isFinite(st.tmp)){setTmp(st.tmp);notify('Il master: PF temporanei '+L.tmp)}
+        if(Array.isArray(st.ds)&&st.ds.length===2&&st.ds.every(Number.isFinite)){L.ds=st.ds.map(v=>Math.max(0,Math.min(3,v|0)));hudKey='';lastSent=[999,999];notify('Il master aggiorna i tiri contro la morte')}
+        if(downOpen)drawDown()}},()=>{});
   }).catch(()=>{});
 }
 function sendPresence(yaw,pitch,now){
   if(!room$||now-sentAt<100)return;
   if(Math.abs(yaw-lastSent[0])<.5&&Math.abs(pitch-lastSent[1])<.5)return;
   sentAt=now;lastSent=[yaw,pitch];
-  room$.presence({pl:me.id,scene:SCENE.id,yaw:+yaw.toFixed(1),pitch:+pitch.toFixed(1),show:showing||undefined,showTo:showTo||undefined,evt:evtQ||undefined}).catch(()=>{});
+  room$.presence({pl:me.id,scene:SCENE.id,yaw:+yaw.toFixed(1),pitch:+pitch.toFixed(1),show:showing||undefined,showTo:showTo||undefined,evt:evtQ||undefined,st:(L=>({hp:L.hp,tmp:L.tmp,ds:L.ds}))(S())}).catch(()=>{});
 }
 let evtQ=null;const seenEvt=new Set();
 function sendEvt(e){const q=evtQ=Object.assign({id:Math.random().toString(36).slice(2,9),from:me.id},e);lastSent=[999,999];setTimeout(()=>{if(evtQ===q){evtQ=null;lastSent=[999,999]}},8000)}
@@ -871,6 +977,7 @@ let selDownAt=0;
 addEventListener('keydown',e=>{if(state==='menu')return;const s={a:[-10,0],d:[10,0],w:[0,8],s:[0,-8],A:[-10,0],D:[10,0],W:[0,8],S:[0,-8]}[e.key];
   if(s&&!gyroLive()&&!vr){mYaw+=s[0];mPitch=Math.max(-85,Math.min(85,mPitch+s[1]));return}
   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)selDownAt=performance.now();return}
+  if(pend&&!vr&&/^[ynvYNV]$/.test(e.key)){const k=e.key.toLowerCase();masterAnswer({pid:pend.id,ok:k!=='n',adv:k==='v'?1:0});return}
   const a=KEYMAP[e.key];if(a){e.preventDefault();remoteKey(a)}});
 addEventListener('keyup',e=>{if(state==='menu'||!(e.key==='Enter'||e.key===' ')||!selDownAt)return;e.preventDefault();const d=performance.now()-selDownAt;selDownAt=0;remoteKey(d>=600?'hold':'sel')});
 
@@ -934,7 +1041,7 @@ function unpinSettings(){setPinned=false;placeAt(setP,98,2,2.7);layoutSet()}
 // Cinque comandi: su, giù, sinistra, destra, centrale (più: centrale tenuto e doppio centrale)
 let lastFreeSel=0;
 function popupOpen(){return calibOn||bookOn||lpOn||scrollOn||!!detailHs||!!radial}
-function closeTop(){if(calibOn)closeCalib();else if(bookOn)closeBook();else if(lpOn)closeList();else if(detailHs)closeDetail();else if(radial)closeRadial();else if(scrollOn)closeScroll()}
+function closeTop(){if(calibOn)closeCalib();else if(bookOn)closeBook();else if(lpOn){const bk=lpBack;closeList();if(bk)bk()}else if(detailHs)closeDetail();else if(radial)closeRadial();else if(scrollOn)closeScroll()}
 function moveFocus(L,k){let i=L.indexOf(focusBtn);i=(i+(k==='down'?1:L.length-1))%L.length;setFocus(L[i])}
 function remoteKey(k){if(k==='ui'){if(state==='play')setUi(!uiOn);return}
   if(state!=='play')return;remoteOn=true;const now=performance.now();
@@ -954,7 +1061,7 @@ function remoteKey(k){if(k==='ui'){if(state==='play')setUi(!uiOn);return}
     if(k==='sel'){if(focusBtn){const b=focusBtn;if(!b.userData.repeat)locked=b;b.userData.act()}return}
     moveFocus(setBtns,k);return}
   // 4. nessun menu aperto
-  if(k==='left'){unhover();setDown(true);return}
+  if(k==='left'){unhover();if(pmSec>=0){pmRow=pmSecRow;pmSec=-1}pmText=null;setDown(true);return}
   if(k==='right'){unhover();pinSettings();return}
   if(k==='up'){setUi(!uiOn);return}
   if(k==='down'){if(showing)setShowing(null);else{const it=lastItem();if(it)setShowing(it);else notify('Lo zaino è vuoto')}return}
@@ -998,7 +1105,7 @@ function enter(asVR){
   clearTimeout(demoTimer);const demo=()=>{if(state!=='play')return;if(downOpen||lpOn||detailHs||bookOn||calibOn||radial||roll||scrollOn){demoTimer=setTimeout(demo,4000);return}{const[y,p]=ypOf(fwd());showMaster('Un soffio gelido piega le fiamme delle torce e la grata cala da sola alle vostre spalle. Fate una prova di Percezione.',y,p,{skill:'Percezione'})}};demoTimer=setTimeout(demo,12000);
 }
 function exit(){
-  state='menu';vr=false;closeDetail();closeRadial();closeScroll();closeBook();closeList();setShowing(null);setDown(false);hud.visible=false;die.visible=dieRes.visible=false;roll=null;if(setPinned)unpinSettings();tag.visible=note3.visible=false;clearTimeout(demoTimer);stopMusic();
+  state='menu';vr=false;pend=null;closeDetail();closeRadial();closeScroll();closeBook();closeList();setShowing(null);setDown(false);hud.visible=false;die.visible=dieRes.visible=false;roll=null;if(setPinned)unpinSettings();tag.visible=note3.visible=false;clearTimeout(demoTimer);stopMusic();
   try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
   try{wake&&wake.release()}catch(e){}
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -1051,10 +1158,10 @@ function frame(now){
   const _fw=fwd();
   SCENE.hotspots.forEach((h,i)=>{const hv=hover&&h.sprite===hover.obj;if(!hv){const s=.42*(1+Math.sin(t*2.4+i)*.08);h.sprite.scale.set(s,s,1)}const o=uiOn||hv?1:(h.dir.angleTo(_fw)<.26?.55:0);h.sprite.material.opacity+=(o-h.sprite.material.opacity)*Math.min(1,dt*6)});
   const showEdges=state==='play'&&!downOpen&&!calibOn&&!bookOn;
-  updateRoll(dt);
+  updateRoll(dt);updatePend(now,dt);
   hud.visible=uiOn&&state==='play'&&!downOpen&&!lpOn&&!calibOn&&!bookOn&&!detailHs&&!scrollOn;if(hud.visible){drawHud();const[y,p]=ypOf(fwd());const want=dirOf(y,Math.max(-60,p-27)).multiplyScalar(2.3);hud.position.lerp(want,1-Math.exp(-dt*5));hud.lookAt(0,0,0)}const fy=ypOf(fwd())[0],sV=showEdges&&(uiOn||setPinned||Math.abs(fy-98)<32),gV=showEdges&&(uiOn||Math.abs(fy+98)<32);setP.visible=sV;grpP.visible=gV;setBtns.forEach(b=>b.visible=sV);
   if(state==='play'){pollPad();updateGaze(dt);syncFocus();if(Math.floor(now/1000)!==Math.floor((now-dt*1000)/1000))drawGroup()}
-  if(note3.visible){if(now>noteUntil)note3.visible=false;else{const[y,p]=ypOf(fwd());const want=dirOf(y,Math.min(70,p+19)).multiplyScalar(2.3);note3.position.lerp(want,1-Math.exp(-dt*6));note3.lookAt(0,0,0)}}
+  if(note3.visible){if(now>noteUntil)note3.visible=false;else{const[y,p]=ypOf(fwd());const want=dirOf(y,Math.min(70,p+(downOpen?41:19))).multiplyScalar(2.3);note3.position.lerp(want,1-Math.exp(-dt*6));note3.lookAt(0,0,0)}}
   updateMarkers(dt,now);
   const w=canvas.clientWidth,h=canvas.clientHeight;
   if(vr&&state==='play'){
