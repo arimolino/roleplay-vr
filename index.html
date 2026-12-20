@@ -448,10 +448,10 @@ const EQ0={aldric:{main:'Spada lunga',off:'Scudo di quercia',armor:'Cotta di mag
 PLAYERS.forEach(p=>{p.eq0=EQ0[p.id]||{};Object.values(p.eq0).forEach(n=>{if(!p.inv.includes(n))p.inv.push(n)});p.unarm=p.id==='nyx'?13:10;p.duel=p.id==='aldric'});
 // catalogo del master (arriva con la sua presenza): ha la precedenza sui dati scritti qui
 let CAT={};
-const DICE=/^\d{1,2}d(4|6|8|10|12|20)([+-]\d{1,2})?$/;
+const DICE=/^(\d{1,2}d(4|6|8|10|12|20)([+-]\d{1,2})?|\d{1,2})$/;
 function cleanDef(d){if(!d||typeof d!=='object')return null;const o={};if(TYPES.includes(d.t))o.t=d.t;else return null;
   if(typeof d.dmg==='string'&&DICE.test(d.dmg))o.dmg=d.dmg;if(typeof d.vers==='string'&&DICE.test(d.vers))o.vers=d.vers;if(typeof d.heal==='string'&&DICE.test(d.heal))o.heal=d.heal;
-  if(typeof d.typ==='string')o.typ=d.typ.slice(0,20);['two','fin','thrown','hand'].forEach(k=>{if(d[k])o[k]=1});
+  if(typeof d.typ==='string')o.typ=d.typ.slice(0,20);['two','fin','thrown','hand','ranged'].forEach(k=>{if(d[k])o[k]=1});
   ['mag','base','dex','acB','ac'].forEach(k=>{if(Number.isFinite(d[k]))o[k]=Math.max(-5,Math.min(30,d[k]|0))});
   if(typeof d.note==='string')o.note=d.note.slice(0,60);if(typeof d.desc==='string')o.desc=d.desc.slice(0,400);return o}
 // tipo e valori di un oggetto: catalogo + ciò che ha scritto il master («+1 CA», «1d8 taglienti», «due mani»)
@@ -474,9 +474,9 @@ function acOf(P){const ar=eqInfo('armor'),sh=eqInfo('off'),ac=eqInfo('acc'),mn=e
   if(sh&&sh.t==='scudo')a+=(sh.ac||2)+(sh.acB||0);if(ac)a+=ac.acB||0;if(mn&&mn.t!=='armatura')a+=mn.acB&&mn.t==='accessorio'?mn.acB:0;return a}
 function refreshEq(){me.ac=acOf(me);hudKey='';lastSent=[999,999];if(downOpen)drawDown()}
 function weaponAtk(k){const w=eqInfo(k);if(!w||w.t!=='arma'||!w.dmg)return null;const P=me,n=S().eq[k];
-  const mod=w.fin?Math.max(abMod(P,'FOR'),abMod(P,'DES')):abMod(P,'FOR');const other=eqInfo(k==='main'?'off':'main'),mg=w.mag||0;
+  const mod=w.ranged?abMod(P,'DES'):w.fin?Math.max(abMod(P,'FOR'),abMod(P,'DES')):abMod(P,'FOR');const other=eqInfo(k==='main'?'off':'main'),mg=w.mag||0;
   const dm=(k==='off'?Math.min(0,mod):mod+(P.duel&&k==='main'&&!w.two&&!(other&&other.t==='arma')?2:0))+mg;
-  return[n,2+mod+mg,w.dmg+signed(dm),w.typ||'',[w.two?'due mani':'',w.vers?'versatile '+w.vers:'',w.fin?'accurata':'',w.thrown?'da lancio':'',k==='off'?'mano secondaria':'',w.note||''].filter(Boolean).join(' · ')]}
+  return[n,2+mod+mg,w.dmg+signed(dm),w.typ||'',[w.two?'due mani':'',w.vers?'versatile '+w.vers:'',w.fin?'accurata':'',w.thrown?'da lancio':'',w.ranged?'a distanza':'',k==='off'?'mano secondaria':'',w.note||''].filter(Boolean).join(' · ')]}
 function equip(k,name){const E=S().eq;
   if(name){for(const q in E)if(E[q]===name)E[q]=null;const i=itemInfo(findItem(name)||{name});
     if(k==='main'&&i.two)E.off=null;if(k==='off'){const m=eqInfo('main');if(m&&m.two)E.main=null}}

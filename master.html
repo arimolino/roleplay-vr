@@ -325,7 +325,7 @@ function renderItems(){const box=$('#v-oggetti');box.textContent='';
 /* ---------- Catalogo degli oggetti ---------- */
 const TYPES=['arma','armatura','scudo','accessorio','consumabile','oggetto'];
 const DMG_T=['taglienti','perforanti','contundenti','fuoco','freddo','fulmine','acido','veleno','necrotici','radiosi','psichici','forza','tuono'];
-const DICE_L=['1d4','1d6','1d8','1d10','1d12','2d4','2d6','2d8'];
+const DICE_L=['1','1d4','1d6','1d8','1d10','1d12','2d4','2d6','2d8'];
 const CAT0=[
  {name:'Spada lunga',t:'arma',dmg:'1d8',typ:'taglienti',vers:'1d10',desc:'Lama dritta, ben bilanciata. Danni 1d8 taglienti, 1d10 se la impugni a due mani.'},
  {name:'Pugnale',t:'arma',dmg:'1d4',typ:'perforanti',fin:1,thrown:1,desc:'Lama corta e leggera che si può lanciare. Danni 1d4 perforanti.'},
@@ -345,13 +345,54 @@ const CAT0=[
  {name:'Grimaldelli',t:'oggetto',desc:'Arnesi da scasso: grimaldelli, una lima sottile e uno specchietto.'},
  {name:'Corda',t:'oggetto',desc:'Quindici metri di corda di canapa, robusta e un po\' ruvida.'},
  {name:'Borsa di componenti',t:'oggetto',desc:'Borsa di cuoio piena di scomparti: polveri, piume, frammenti di pietra.'}];
-let CAT=(()=>{try{const c=JSON.parse(localStorage.getItem('rpvr-catalogo')||'null');if(Array.isArray(c)&&c.length)return c}catch(e){}return CAT0.map(o=>Object.assign({},o))})();
+// Armi, armature ed equipaggiamento base delle regole libere di D&D 5e (SRD, CC-BY-4.0)
+// arma: [nome, dado, tipo, categoria, proprietà]  proprietà: a=accurata l=lancio d=due mani r=a distanza v<dado>=versatile
+[['Bastone ferrato','1d6','contundenti','semplice','v1d8'],['Randello','1d4','contundenti','semplice',''],['Randello pesante','1d8','contundenti','semplice','d'],
+ ['Ascia','1d6','taglienti','semplice','l'],['Giavellotto','1d6','perforanti','semplice','l'],['Martello leggero','1d4','contundenti','semplice','l'],
+ ['Lancia','1d6','perforanti','semplice','lv1d8'],['Falcetto','1d4','taglienti','semplice','a'],
+ ['Balestra leggera','1d8','perforanti','semplice','rd'],['Dardo','1d4','perforanti','semplice','ral'],['Arco corto','1d6','perforanti','semplice','rd'],['Fionda','1d4','contundenti','semplice','r'],
+ ['Ascia da battaglia','1d8','taglienti','da guerra','v1d10'],['Mazzafrusto','1d8','contundenti','da guerra',''],['Alabarda','1d10','taglienti','da guerra','d'],['Falcione','1d10','taglienti','da guerra','d'],
+ ['Lancia da cavaliere','1d12','perforanti','da guerra',''],['Maglio','2d6','contundenti','da guerra','d'],['Stocco','1d8','perforanti','da guerra','a'],
+ ['Scimitarra','1d6','taglienti','da guerra','a'],['Spada corta','1d6','perforanti','da guerra','a'],['Tridente','1d6','perforanti','da guerra','lv1d8'],
+ ['Martello da guerra','1d8','contundenti','da guerra','v1d10'],['Piccone da guerra','1d8','perforanti','da guerra',''],['Frusta','1d4','taglienti','da guerra','a'],
+ ['Spadone','2d6','taglienti','da guerra','d'],['Ascia bipenne','1d12','taglienti','da guerra','d'],['Mazza chiodata','1d8','perforanti','da guerra',''],['Picca','1d10','perforanti','da guerra','d'],
+ ['Balestra a mano','1d6','perforanti','da guerra','r'],['Balestra pesante','1d10','perforanti','da guerra','rd'],['Arco lungo','1d8','perforanti','da guerra','rd']
+].forEach(([name,dmg,typ,cat,pr])=>{const v=pr.match(/v(\d+d\d+)/),o={name,t:'arma',dmg,typ};if(pr.includes('a'))o.fin=1;if(pr.includes('l'))o.thrown=1;if(/d(?!\d)/.test(pr.replace(/v\d+d\d+/,'')))o.two=1;if(pr.includes('r'))o.ranged=1;if(v)o.vers=v[1];
+  o.desc=`Arma ${cat} ${o.ranged?'a distanza':'da mischia'}. Danni ${dmg} ${typ}${v?', '+v[1]+' a due mani':''}${o.two?'; va impugnata a due mani':''}${o.fin?'; si può usare la Destrezza':''}${o.thrown?'; si può lanciare':''}.`;CAT0.push(o)});
+[['Armatura imbottita',11,9,'leggera'],['Armatura di cuoio borchiato',12,9,'leggera'],['Armatura di pelle',12,2,'media'],['Giaco di maglia',13,2,'media'],['Corazza a scaglie',14,2,'media'],
+ ['Corazza di piastre',14,2,'media'],['Mezza armatura',15,2,'media'],['Corazza ad anelli',14,0,'pesante'],['Corazza a strisce',17,0,'pesante'],['Armatura completa',18,0,'pesante']
+].forEach(([name,base,dex,k])=>CAT0.push({name,t:'armatura',base,dex,note:k,desc:`Armatura ${k}: CA ${base}${dex>=9?' + Destrezza':dex?' + Destrezza (massimo +2)':''}.`}));
+CAT0.push({name:'Scudo',t:'scudo',ac:2,desc:'Scudo di legno o metallo, imbracciato con una mano. +2 alla Classe Armatura.'},
+ {name:'Anello di protezione',t:'accessorio',acB:1,note:'magico',desc:'Un anello d\'argento freddo al tatto. +1 alla Classe Armatura.'},
+ {name:'Mantello di protezione',t:'accessorio',acB:1,note:'magico',desc:'Un mantello leggero che sembra respingere i colpi. +1 alla Classe Armatura.'},
+ {name:'Pozione di cura superiore',t:'consumabile',heal:'4d4+4',desc:'Un liquido rosso intenso. Chi la beve recupera 4d4 + 4 punti ferita.'},
+ {name:'Pozione di cura maggiore',t:'consumabile',heal:'8d4+8',desc:'Un liquido rosso scuro che brilla. Chi la beve recupera 8d4 + 8 punti ferita.'},
+ {name:'Razioni (1 giorno)',t:'consumabile',desc:'Cibo secco che si conserva: carne essiccata, frutta secca, gallette.'},
+ {name:'Acqua santa (fiala)',t:'consumabile',desc:'Si lancia su un non morto o un immondo: 2d6 danni radiosi se colpisce.'},
+ {name:'Fuoco dell\'alchimista',t:'consumabile',desc:'Liquido che prende fuoco all\'aria. Lanciato, il bersaglio subisce 1d4 danni da fuoco a ogni turno finché non lo spegne.'},
+ {name:'Antitossina (fiala)',t:'consumabile',desc:'Per un\'ora dà vantaggio ai tiri salvezza contro il veleno.'},
+ {name:'Olio (fiasca)',t:'consumabile',desc:'Si può versare a terra e incendiare, o usare per una lanterna.'},
+ {name:'Lanterna schermata',t:'oggetto',hand:1,note:'luce 9 m',desc:'Luce intensa per 9 metri e fioca per altri 9. Si può schermare. Brucia 6 ore con una fiasca d\'olio.'},
+ {name:'Lanterna a lente sporgente',t:'oggetto',hand:1,note:'cono 18 m',desc:'Un cono di luce intensa di 18 metri e fioca per altri 18.'});
+['Zaino|Uno zaino di cuoio con cinghie robuste.','Sacco a pelo|Per dormire all\'aperto senza congelarsi.','Otre|Contiene circa due litri d\'acqua.','Acciarino e pietra focaia|Per accendere un fuoco o una torcia.',
+ 'Piede di porco|Dà vantaggio alle prove di Forza per fare leva.','Rampino|Un uncino di ferro da legare a una corda.','Chiodi da rocciatore (10)|Si piantano nella roccia per arrampicarsi.','Martello|Per piantare chiodi o rompere cose.',
+ 'Specchio d\'acciaio|Piccolo e lucido: utile per guardare dietro gli angoli.','Gessetto|Per segnare la strada sui muri.','Pergamena (foglio)|Un foglio bianco su cui scrivere.','Inchiostro e pennino|Per scrivere o copiare.',
+ 'Kit del guaritore|Bende e unguenti: stabilizza una creatura a 0 PF senza prova di Medicina.','Kit da scalatore|Chiodi, guanti e imbracatura per arrampicarsi in sicurezza.','Biglie (sacchetto)|Sparse a terra rendono difficile camminare.',
+ 'Campanella|Piccola e squillante, utile per un allarme.','Catena (3 m)|Catena di ferro pesante.','Lucchetto|Con la sua chiave. Si scassina con una prova di Destrezza.','Manette|Si aprono con la chiave o con una prova difficile.',
+ 'Vanga|Per scavare.','Tenda per due|Una piccola tenda di tela.','Borraccia di vino|Vino rosso, non dei migliori.','Clessidra|Misura il tempo.','Lente d\'ingrandimento|Aiuta a esaminare oggetti piccoli e ad accendere fuochi al sole.',
+ 'Scatola di esche|Esche e ami per pescare.','Strumenti da ladro|Arnesi per scassinare serrature e disinnescare trappole.','Borsa del denaro|Una borsa di cuoio per le monete.'
+].forEach(x=>{const[name,desc]=x.split('|');CAT0.push({name,t:'oggetto',desc})});
+const CAT_BASE=2;
+let CAT=(()=>{try{const c=JSON.parse(localStorage.getItem('rpvr-catalogo')||'null');if(Array.isArray(c)&&c.length){
+    if((+localStorage.getItem('rpvr-catalogo-base')||1)<CAT_BASE){CAT0.forEach(o=>{if(!c.some(x=>x.name===o.name))c.push(Object.assign({},o))});localStorage.setItem('rpvr-catalogo',JSON.stringify(c))}
+    localStorage.setItem('rpvr-catalogo-base',CAT_BASE);return c}}catch(e){}
+  try{localStorage.setItem('rpvr-catalogo-base',CAT_BASE)}catch(e){}return CAT0.map(o=>Object.assign({},o))})();
 let catSel=CAT[0]?CAT[0].name:null,catF='tutti',catQ='';
 const saveCat=()=>{try{localStorage.setItem('rpvr-catalogo',JSON.stringify(CAT))}catch(e){}};
 const catMap=()=>{const m={};CAT.forEach(o=>{const d=Object.assign({},o);delete d.name;m[o.name]=d});return m};
 const catGet=n=>CAT.find(o=>o.name===n);
 const owners=n=>PLAYERS.filter(p=>st[p.id].inv.includes(n)).map(p=>p.name);
-function effTxt(o){const sg=n=>(n>0?'+':'')+n;return[o.dmg?o.dmg+(o.mag?sg(o.mag):'')+' '+(o.typ||''):'',o.mag&&o.t==='arma'?sg(o.mag)+' per colpire':'',o.vers?'versatile '+o.vers:'',o.two?'due mani':'',o.fin?'accurata':'',o.thrown?'lancio':'',
+function effTxt(o){const sg=n=>(n>0?'+':'')+n;return[o.dmg?o.dmg+(o.mag?sg(o.mag):'')+' '+(o.typ||''):'',o.mag&&o.t==='arma'?sg(o.mag)+' per colpire':'',o.vers?'versatile '+o.vers:'',o.two?'due mani':'',o.fin?'accurata':'',o.thrown?'lancio':'',o.ranged?'a distanza':'',
   o.t==='armatura'?'CA '+o.base+(o.dex===0?'':o.dex>=9?' + DES':' + DES (max '+o.dex+')'):'',o.t==='scudo'?'+'+(o.ac||2)+' CA':'',o.acB?sg(o.acB)+' CA':'',o.heal?'cura '+o.heal:'',o.hand?'in mano':'',o.note||''].filter(Boolean).join(' · ')}
 const TF=[['tutti','Tutti',()=>true],['armi','Armi',t=>t==='arma'],['prot','Protezioni',t=>t==='armatura'||t==='scudo'],['acc','Accessori',t=>t==='accessorio'],['cons','Consumabili',t=>t==='consumabile'],['ogg','Oggetti',t=>t==='oggetto']];
 function renderCatalog(){const F=$('#catF');F.textContent='';
@@ -370,7 +411,7 @@ function renderCatEditor(){const E=$('#catE');E.textContent='';const o=catGet(ca
   const box=el('div',{style:'display:flex;flex-direction:column;gap:8px'});
   function renderFields(){box.textContent='';const t=d.t;
     if(t==='arma'){box.append(el('div',{style:'display:flex;gap:8px'},fl('Dado dei danni',sel('dmg',DICE_L)),fl('Tipo di danno',sel('typ',DMG_T)),fl('Bonus magico',inp('mag',{type:'number',min:0,max:3,placeholder:'0'}))),
-      el('div',{style:'display:flex;gap:12px;flex-wrap:wrap'},chk('two','due mani'),chk('fin','accurata (usa DES)'),chk('thrown','da lancio')),fl('Versatile (dado a due mani)',sel('vers',DICE_L,'no')))}
+      el('div',{style:'display:flex;gap:12px;flex-wrap:wrap'},chk('two','due mani'),chk('fin','accurata (usa DES)'),chk('thrown','da lancio'),chk('ranged','a distanza (usa DES)')),fl('Versatile (dado a due mani)',sel('vers',DICE_L,'no')))}
     else if(t==='armatura')box.append(el('div',{style:'display:flex;gap:8px'},fl('CA base',inp('base',{type:'number',min:10,max:20})),fl('Destrezza',(()=>{const s=el('select',null,el('option',{value:'9'},'tutta (leggera)'),el('option',{value:'2'},'max +2 (media)'),el('option',{value:'0'},'nessuna (pesante)'));s.value=String(d.dex==null?9:d.dex>=9?9:d.dex);s.addEventListener('change',()=>d.dex=+s.value);return s})()),fl('Bonus magico CA',inp('acB',{type:'number',min:0,max:3,placeholder:'0'}))));
     else if(t==='scudo')box.append(el('div',{style:'display:flex;gap:8px'},fl('Bonus alla CA',inp('ac',{type:'number',min:1,max:5,placeholder:'2'})),fl('Bonus magico CA',inp('acB',{type:'number',min:0,max:3,placeholder:'0'}))));
     else if(t==='accessorio')box.append(fl('Bonus alla CA',inp('acB',{type:'number',min:0,max:3,placeholder:'0'})));
@@ -386,7 +427,7 @@ function renderCatEditor(){const E=$('#catE');E.textContent='';const o=catGet(ca
       el('button',{cls:'ok',on:{click:()=>{const n=String(d.name||'').trim().slice(0,60);if(!n){toast('Serve un nome');return}
         if(n!==o.name&&catGet(n)){toast('Esiste già un oggetto con questo nome');return}if(n!==o.name&&own.length){toast('È nello zaino di '+own.join(', ')+': il nome non si può cambiare');return}
         if(d.t==='consumabile'&&d.heal&&!/^\d{1,2}d(4|6|8|10|12|20)([+-]\d{1,2})?$/.test(d.heal)){toast('Cura: scrivi dadi come 2d4+2');return}
-        const keep={name:n,t:d.t};['dmg','typ','vers','mag','two','fin','thrown','base','dex','ac','acB','heal','hand','note','desc'].forEach(k=>{if(d[k]!==undefined&&d[k]!==''&&!(typeof d[k]==='number'&&isNaN(d[k])))keep[k]=d[k]});
+        const keep={name:n,t:d.t};['dmg','typ','vers','mag','two','fin','thrown','ranged','base','dex','ac','acB','heal','hand','note','desc'].forEach(k=>{if(d[k]!==undefined&&d[k]!==''&&!(typeof d[k]==='number'&&isNaN(d[k])))keep[k]=d[k]});
         if(keep.t==='arma'&&!keep.dmg){keep.dmg='1d6';keep.typ=keep.typ||'contundenti'}if(keep.t==='armatura'&&!keep.base)keep.base=11;
         CAT[CAT.indexOf(o)]=keep;catSel=n;saveCat();publish();renderCatalog();toast('Salvato: vale anche per i visori')}}},'💾 Salva'),
       el('button',{on:{click:()=>{let n=o.name+' (copia)',i=2;while(catGet(n))n=o.name+' (copia '+(i++)+')';CAT.push(Object.assign({},o,{name:n}));catSel=n;saveCat();publish();renderCatalog()}}},'⧉ Duplica'),
