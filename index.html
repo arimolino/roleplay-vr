@@ -710,6 +710,33 @@ function setShowing(it,to){if(showObj){scene.remove(showObj);showObj=null}showin
 function lastItem(){const I=inv();return I.find(x=>x.name===lastTaken)||I[I.length-1]}
 let lastTaken=null;
 
+/* ---------- Dettagli di un oggetto: in alto l'oggetto ingrandito da girare con le frecce, sotto la descrizione ---------- */
+const ITEM_DESC={'Spada lunga':'Lama dritta, ben bilanciata. Danni 1d8 taglienti, 1d10 se la impugni a due mani.','Scudo di quercia':'Scudo rotondo di quercia cerchiato di ferro. +2 alla Classe Armatura.',
+  'Torcia':'Brucia per un\'ora: luce intensa per 6 metri e fioca per altri 6.','Bastone di frassino':'Bastone ferrato con un cristallo azzurro in cima. Fa da focus arcano.',
+  'Libro degli incantesimi':'Pagine fitte di formule e appunti a margine, con un segnalibro di pelle.','Candela':'Per un\'ora fa luce intensa per 1,5 metri e fioca per altri 1,5.',
+  'Grimaldelli':'Arnesi da scasso: grimaldelli, una lima sottile e uno specchietto.','Pugnale':'Lama corta e leggera che si può lanciare. Danni 1d4 perforanti.',
+  'Corda':'Quindici metri di corda di canapa, robusta e un po\' ruvida.','Mazza':'Testa di ferro su un manico di legno. Danni 1d6 contundenti.',
+  'Simbolo sacro':'Un amuleto d\'oro con il simbolo della sua fede. Fa da focus divino.','Pozione di cura':'Un liquido rosso che luccica. Chi la beve recupera 2d4 + 2 punti ferita.',
+  'Bastone ritorto':'Legno contorto attorno a una gemma viola che pulsa piano.','Borsa di componenti':'Borsa di cuoio piena di scomparti: polveri, piume, frammenti di pietra.',
+  'Pietra fortunata':'Un ciottolo levigato da stringere quando si è nervosi. Forse porta fortuna, forse no.'};
+const itemDesc=it=>it.desc||ITEM_DESC[it.name]||'Nessuna descrizione.';
+const inspP=card(1.5,1.75,900);inspP.renderOrder=18;let insp=null;
+const inspClose=button(.7,.23,'Chiudi',()=>closeInspect(),'main');
+function openInspect(it){closeInspect();const[y,p]=ypOf(fwd());placeAt(inspP,y,Math.max(-8,Math.min(12,p)),2.4);
+  const{c,pw,ph}=inspP.userData,s=TS();panelBg(inspP);c.fillStyle='#f0c060';c.textAlign='center';c.textBaseline='alphabetic';fitLine(c,it.name,pw/2,84,pw-80,60,`700 #px ${FT}`);
+  c.strokeStyle='rgba(160,122,53,.5)';c.lineWidth=3;c.beginPath();c.moveTo(60,ph*.56);c.lineTo(pw-60,ph*.56);c.stroke();
+  block(c,itemDesc(it),56,ph*.58,pw-112,ph*.3,58*s,500,'#fbf1dc');
+  c.fillStyle='#8a7a60';c.textAlign='center';c.font=`500 ${Math.round(32*s)}px ${FB}`;c.fillText('frecce: gira l\'oggetto · centrale: chiudi',pw/2,ph-24);done(inspP);
+  // l'oggetto viene centrato e ridimensionato perché stia nella metà alta del pannello
+  const m=itemMesh(it.name),bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new V3()),ctr=bb.getCenter(new V3());m.position.copy(ctr).multiplyScalar(-1);
+  const o=new THREE.Group();o.add(m);o.scale.setScalar(.62/Math.max(sz.x,sz.y,sz.z,.05));o.traverse(x=>x.renderOrder=x.isGroup?0:19);scene.add(o);
+  insp={it,obj:o,ry:0,rx:0,cy:0,cx:0};inspP.visible=true;placeRel(inspClose,inspP,0,-1.02);drawButton(inspClose);inspClose.visible=true;tag.visible=false;setFocus(inspClose)}
+function closeInspect(){if(!insp)return;scene.remove(insp.obj);insp=null;inspP.visible=inspClose.visible=false}
+function turnInspect(k){if(!insp)return;if(k==='left')insp.ry-=Math.PI/4;else if(k==='right')insp.ry+=Math.PI/4;else if(k==='up')insp.rx=Math.max(-Math.PI/2,insp.rx-Math.PI/6);else if(k==='down')insp.rx=Math.min(Math.PI/2,insp.rx+Math.PI/6)}
+function updateInspect(dt){if(!insp)return;const k=1-Math.exp(-dt*8);insp.cy+=(insp.ry-insp.cy)*k;insp.cx+=(insp.rx-insp.cx)*k;
+  const o=insp.obj;placeRel(o,inspP,0,.36);o.position.addScaledVector(new V3(0,0,1).applyQuaternion(inspP.quaternion),.15);
+  o.quaternion.copy(inspP.quaternion);o.rotateX(insp.cx);o.rotateY(insp.cy)}
+
 /* ---------- Finestra a elenco: azioni su un oggetto o verso un compagno ---------- */
 const lp=card(1.7,2.05,900);let lpOn=false;
 const lpBtns=[...Array(6)].map(()=>button(1.4,.24,'',()=>{}));
@@ -723,7 +750,7 @@ function openList(title,items,yaw,pitch,back){closeRadial();tag.visible=false;lp
 function closeList(){lpOn=false;lpBack=null;lp.visible=false;lpBtns.forEach(b=>b.visible=false)}
 const lpVisible=()=>lpBtns.filter(b=>b.visible);
 function openItemActions(it){const[y,p]=ypOf(fwd());setDown(false);
-  openList(it.name,[showing===it.name?{label:'Smetti di mostrarlo',main:true,act:()=>{closeList();setShowing(null)}}:
+  openList(it.name,[{label:'Vedi dettagli',act:()=>{closeList();openInspect(it)}},showing===it.name?{label:'Smetti di mostrarlo',main:true,act:()=>{closeList();setShowing(null)}}:
     {label:'Mostra…',main:true,act:()=>{closeList();const[y2,p2]=ypOf(fwd());openList('A chi lo mostri?',[{label:'A tutti',main:true,act:()=>{closeList();setShowing(it)}}].concat(PLAYERS.filter(q=>q.id!==me.id).slice(0,4).map(q=>({label:'Solo a '+q.name,act:()=>{closeList();setShowing(it,q)}}))),y2,p2)}},
     {label:'Passa a un compagno…',act:()=>{closeList();const[y2,p2]=ypOf(fwd());openList('A chi lo passi?',PLAYERS.filter(q=>q.id!==me.id).map(q=>({label:q.name,act:()=>{closeList();giveItem(q,it)}})),y2,p2)}}],y,p)}
 // compagni: guardarli e premere il centrale
@@ -1010,6 +1037,7 @@ function buttonsActive(){
   if(calibOn)return calBtns;
   if(downOpen)return vr?[]:tabs;
   if(setPinned)return setBtns;
+  if(insp)return[inspClose];
   if(bookOn)return bkBtns;
   if(lpOn)return lpVisible();
   if(downOpen)return vr?[]:tabs;
@@ -1022,7 +1050,7 @@ function pick(dir){
   const bs=buttonsActive().filter(b=>b.visible);const hit=ray.intersectObjects(bs,false)[0];
   if(hit)return{obj:hit.object,act:hit.object.userData.act,btn:true,dwell:.9,repeat:!!hit.object.userData.repeat};
   if(downOpen){const h2=ray.intersectObject(down,false)[0];if(h2&&h2.uv){const r=pmRowAt(h2.uv);if(r>=0)return{obj:rowObjs[r%PM_VIS],row:r,act:()=>{pmRow=r;pmMove('sel')},dwell:1e9}}}
-  if(calibOn||bookOn||lpOn||downOpen||scrollOn||detailHs||radial||customPano||(roll&&!roll.shown))return null;
+  if(calibOn||insp||bookOn||lpOn||downOpen||scrollOn||detailHs||radial||customPano||(roll&&!roll.shown))return null;
   let best=null,bd=1e9;
   SCENE.hotspots.forEach(h=>{if(!h.sprite.visible)return;const a=h.dir.angleTo(dir)/D2R;if(a<6.5&&a<bd){bd=a;best=h}});
   return best?{obj:best.sprite,hs:best,act:()=>openRadial(best),dwell:1.1}:null;
@@ -1055,7 +1083,7 @@ let remoteOn=false,focusBtn=null,padPrev={};
 function refresh(b){drawButton(b,(hover&&hover.obj===b)||b===focusBtn)}
 function setFocus(b){const o=focusBtn;focusBtn=b;if(o&&o!==b)refresh(o);if(b)refresh(b)}
 function overlayList(){
-  if(calibOn)return calBtns;if(setPinned)return setBtns;if(bookOn)return bkBtns;if(lpOn)return lpVisible();if(scrollOn)return[okBtn];
+  if(calibOn)return calBtns;if(setPinned)return setBtns;if(insp)return[inspClose];if(bookOn)return bkBtns;if(lpOn)return lpVisible();if(scrollOn)return[okBtn];
   if(detailHs)return detailBtns();
   if(radial)return[rbExam,rbTake,rbFlag].filter(b=>b.visible);
   if(setPinned)return setBtns;return null}
@@ -1066,8 +1094,8 @@ function pinSettings(){if(downOpen)setDown(false);setPinned=true;const[y]=ypOf(f
 function unpinSettings(){setPinned=false;placeAt(setP,98,2,2.7);layoutSet()}
 // Cinque comandi: su, giù, sinistra, destra, centrale (più: centrale tenuto e doppio centrale)
 let lastFreeSel=0;
-function popupOpen(){return calibOn||bookOn||lpOn||scrollOn||!!detailHs||!!radial}
-function closeTop(){if(calibOn)closeCalib();else if(bookOn)closeBook();else if(lpOn){const bk=lpBack;closeList();if(bk)bk()}else if(detailHs)closeDetail();else if(radial)closeRadial();else if(scrollOn)closeScroll()}
+function popupOpen(){return calibOn||!!insp||bookOn||lpOn||scrollOn||!!detailHs||!!radial}
+function closeTop(){if(calibOn)closeCalib();else if(insp)closeInspect();else if(bookOn)closeBook();else if(lpOn){const bk=lpBack;closeList();if(bk)bk()}else if(detailHs)closeDetail();else if(radial)closeRadial();else if(scrollOn)closeScroll()}
 function moveFocus(L,k){let i=L.indexOf(focusBtn);i=(i+(k==='down'?1:L.length-1))%L.length;setFocus(L[i])}
 function remoteKey(k){if(k==='ui'){if(state==='play')setUi(!uiOn);return}
   if(state!=='play')return;remoteOn=true;const now=performance.now();
@@ -1082,6 +1110,7 @@ function remoteKey(k){if(k==='ui'){if(state==='play')setUi(!uiOn);return}
     moveFocus(setBtns,k);return}
   // 2. finestre a comparsa: sinistra e destra aprono menu e impostazioni SOPRA il popup, senza chiuderlo;
   //    il popup si chiude solo con i suoi pulsanti (o con Esc)
+  if(insp&&!calibOn){if(k==='sel')closeInspect();else turnInspect(k);return}
   if(popupOpen()){
     if(k==='left'){unhover();if(pmSec>=0){pmRow=pmSecRow;pmSec=-1}pmText=null;setDown(true);return}
     if(k==='right'){unhover();pinSettings();return}
@@ -1132,7 +1161,7 @@ function enter(asVR){
   clearTimeout(demoTimer);const demo=()=>{if(state!=='play')return;if(downOpen||lpOn||detailHs||bookOn||calibOn||radial||roll||scrollOn){demoTimer=setTimeout(demo,4000);return}{const[y,p]=ypOf(fwd());showMaster('Un soffio gelido piega le fiamme delle torce e la grata cala da sola alle vostre spalle. Fate una prova di Percezione.',y,p,{skill:'Percezione'})}};demoTimer=setTimeout(demo,12000);
 }
 function exit(){
-  state='menu';vr=false;pend=null;closeDetail();closeRadial();closeScroll();closeBook();closeList();setShowing(null);setDown(false);hud.visible=false;die.visible=dieRes.visible=false;roll=null;if(setPinned)unpinSettings();tag.visible=note3.visible=false;clearTimeout(demoTimer);stopMusic();
+  state='menu';vr=false;pend=null;closeInspect();closeDetail();closeRadial();closeScroll();closeBook();closeList();setShowing(null);setDown(false);hud.visible=false;die.visible=dieRes.visible=false;roll=null;if(setPinned)unpinSettings();tag.visible=note3.visible=false;clearTimeout(demoTimer);stopMusic();
   try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
   try{wake&&wake.release()}catch(e){}
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -1185,8 +1214,8 @@ function frame(now){
   const _fw=fwd();
   SCENE.hotspots.forEach((h,i)=>{const hv=hover&&h.sprite===hover.obj;if(!hv){const s=.42*(1+Math.sin(t*2.4+i)*.08);h.sprite.scale.set(s,s,1)}const o=uiOn||hv?1:(h.dir.angleTo(_fw)<.26?.55:0);h.sprite.material.opacity+=(o-h.sprite.material.opacity)*Math.min(1,dt*6)});
   const showEdges=state==='play'&&!downOpen&&!calibOn&&!bookOn;
-  updateRoll(dt);updatePend(now,dt);
-  hud.visible=uiOn&&state==='play'&&!downOpen&&!lpOn&&!calibOn&&!bookOn&&!detailHs&&!scrollOn;updateParty(dt,hud.visible);if(hud.visible){drawHud();const[y,p]=ypOf(fwd());const want=dirOf(y,Math.max(-60,p-27)).multiplyScalar(2.3);hud.position.lerp(want,1-Math.exp(-dt*5));hud.lookAt(0,0,0)}const fy=ypOf(fwd())[0],sV=showEdges&&setPinned,gV=showEdges&&(uiOn||Math.abs(fy+98)<32);setP.visible=sV;grpP.visible=gV;setBtns.forEach(b=>b.visible=sV);
+  updateRoll(dt);updatePend(now,dt);updateInspect(dt);
+  hud.visible=uiOn&&state==='play'&&!downOpen&&!insp&&!lpOn&&!calibOn&&!bookOn&&!detailHs&&!scrollOn;updateParty(dt,hud.visible);if(hud.visible){drawHud();const[y,p]=ypOf(fwd());const want=dirOf(y,Math.max(-60,p-27)).multiplyScalar(2.3);hud.position.lerp(want,1-Math.exp(-dt*5));hud.lookAt(0,0,0)}const fy=ypOf(fwd())[0],sV=showEdges&&setPinned,gV=showEdges&&(uiOn||Math.abs(fy+98)<32);setP.visible=sV;grpP.visible=gV;setBtns.forEach(b=>b.visible=sV);
   if(state==='play'){pollPad();updateGaze(dt);syncFocus();if(Math.floor(now/1000)!==Math.floor((now-dt*1000)/1000))drawGroup()}
   if(note3.visible){if(now>noteUntil)note3.visible=false;else{const[y,p]=ypOf(fwd());const want=dirOf(y,Math.min(70,p+(downOpen?41:19))).multiplyScalar(2.3);note3.position.lerp(want,1-Math.exp(-dt*6));note3.lookAt(0,0,0)}}
   updateMarkers(dt,now);
