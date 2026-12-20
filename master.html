@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Console del master · RolePlay VR</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#17130f;color:#e8dcc4;font:14px/1.35 Georgia,serif;display:grid;grid-template-rows:52px 1fr;min-width:1100px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:#2b2219;border:1px solid #5a4630;border-radius:5px;padding:3px 8px;font-size:12px;white-space:nowrap}
+button:hover{border-color:#d9a441}
+button.on{background:#5a4630}
+button.ok{background:#3d5a2a;border-color:#6b9a4a}button.no{background:#5a2a2a;border-color:#9a4a4a}
+input,select,textarea{background:#15110d;border:1px solid #4a3a28;border-radius:6px;padding:4px 7px}
+.top{display:flex;align-items:center;gap:10px;padding:0 16px;background:#221b14;border-bottom:1px solid #4a3a28}
+.logo{font-weight:bold;color:#d9a441;letter-spacing:1px;margin-right:6px}
+.tab{padding:7px 14px;border-radius:6px;color:#bfae90;background:none;border:1px solid transparent;font-size:14px}
+.tab.on{background:#3a2d1f;color:#f3e6cb;border-color:#6b5333}
+.tab.soon{opacity:.6;border:1px dashed #6b5333}
+.sp{flex:1}.pill{background:#2e241a;border:1px solid #5a4630;border-radius:14px;padding:4px 10px;font-size:13px}
+.view{display:none;min-height:0}.view.on{display:grid}
+#v-tavolo{grid-template-columns:350px 1fr 370px;gap:12px;padding:12px}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.h{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:#a8916b;margin:2px 0}
+.card{background:#231c15;border:1px solid #47382a;border-radius:8px;padding:9px 11px}
+.pg{display:grid;grid-template-columns:10px 1fr auto;gap:4px 8px;align-items:center}
+.pg.off{opacity:.55}
+.dot{width:10px;height:10px;border-radius:50%}.nm{font-weight:bold}.cls{color:#a8916b;font-size:12px;font-weight:normal}
+.bar{grid-column:2/4;height:8px;background:#3b2f24;border-radius:4px;overflow:hidden;display:flex}.bar i{background:#a8322b}.bar b{background:#6b8fb5}
+.row{grid-column:2/4;display:flex;gap:10px;font-size:12px;color:#cdbb99;flex-wrap:wrap;align-items:center}
+.btns{grid-column:2/4;display:flex;gap:4px;margin-top:2px;flex-wrap:wrap}
+.hand{background:#6e4a12;border:1px solid #d9a441;color:#ffe3a3;font-size:12px;padding:1px 7px;border-radius:10px;cursor:pointer}
+.edit{grid-column:1/4;display:none;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;border-top:1px solid #3b2f24;padding-top:6px;margin-top:2px}
+.pg.open .edit{display:flex}
+.edit input{width:56px}
+.pano{position:relative;aspect-ratio:2/1;border-radius:8px;overflow:hidden;border:1px solid #47382a;background:#000 url(assets/pano/dungeon_console.jpg) center/100% 100%}
+.hs{position:absolute;z-index:2;transform:translate(-50%,-50%);font-size:12px;background:#000b;border:1px solid #d9a441;border-radius:12px;padding:3px 9px;white-space:nowrap}
+.hs.off{opacity:.45;border-style:dashed;border-color:#888}.hs.priv{border-color:#b56bd6}
+.look{position:absolute;z-index:3;width:16px;height:16px;border-radius:50%;border:2px solid #fff;transform:translate(-50%,-50%);box-shadow:0 0 8px #000;transition:left .15s linear,top .15s linear}
+.axis{position:absolute;bottom:4px;z-index:2;font-size:11px;color:#ddd;text-shadow:0 0 3px #000}
+.hsl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.it{display:flex;align-items:center;gap:8px;font-size:13px}
+.tg{width:30px;height:16px;border-radius:8px;background:#5d7a3a;position:relative;border:0;padding:0;flex:none}.tg:after{content:"";position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#eee}.tg.x{background:#4a3f35}.tg.x:after{left:2px;right:auto}
+.it select{font-size:12px;padding:1px 4px}
+.feed{display:flex;flex-direction:column;gap:8px}
+.ev{font-size:13px}.ev small{color:#a8916b}
+.prop{border-color:#d9a441;background:#2c2215}
+.seg{display:inline-flex;border:1px solid #5a4630;border-radius:5px;overflow:hidden}.seg button{border:0;border-radius:0}
+.ini{display:flex;gap:6px;font-size:12px;align-items:center;flex-wrap:wrap}.ini .c{padding:4px 8px;border-radius:5px;background:#2b2219;border:1px solid #47382a;display:flex;gap:6px;align-items:center}.ini .cur{border-color:#d9a441;background:#3a2d1f}
+.ini .c input{width:44px;padding:1px 4px}
+.muted{color:#a8916b;font-size:12px}
+#v-scena,#v-oggetti,#v-combat,#v-dungeon{padding:16px;gap:14px;align-content:start;overflow:auto}
+#v-scena{grid-template-columns:minmax(0,1fr) 380px}
+#v-oggetti{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.zl{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.zl div{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:13px}
+.give{display:flex;flex-direction:column;gap:6px}
+.soonbox{max-width:640px;border:1px dashed #6b5333;border-radius:10px;padding:24px;color:#cdbb99}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#3a2d1f;border:1px solid #d9a441;border-radius:8px;padding:8px 14px;display:none;z-index:20}
+</style></head><body>
+<div class="top">
+  <span class="logo">⚔ CONSOLE DEL MASTER</span>
+  <button class="tab on" data-v="tavolo">Tavolo</button>
+  <button class="tab" data-v="scena">Scena</button>
+  <button class="tab" data-v="oggetti">Oggetti</button>
+  <button class="tab" data-v="combat">Combattimento</button>
+  <button class="tab soon" data-v="dungeon">Dungeon e collegamenti · in arrivo</button>
+  <span class="sp"></span>
+  <span class="pill">Scena per tutti: <select id="sceneSel"><option value="biblioteca">La biblioteca sotto la torre</option></select></span>
+  <span class="pill" id="conn">⚪ in collegamento…</span>
+</div>
+
+<div class="view on" id="v-tavolo">
+  <div class="col"><div class="h">Giocatori</div><div id="players" style="display:flex;flex-direction:column;gap:10px"></div></div>
+  <div class="col">
+    <div class="h">Scena: cosa vedono (180°) e dove guardano</div>
+    <div class="pano" id="pano1"></div>
+    <div class="h">Hotspot e indizi</div>
+    <div class="card hsl" id="hsl1"></div>
+    <div class="h">Iniziativa</div>
+    <div class="card ini" id="ini1"></div>
+  </div>
+  <div class="col">
+    <div class="h">In arrivo dai visori</div>
+    <div class="feed" id="feed" style="flex:1"></div>
+    <div class="h">Messaggio pergamena / prova</div>
+    <div class="card" style="display:flex;flex-direction:column;gap:7px">
+      <div id="dest" style="display:flex;gap:4px;flex-wrap:wrap"></div>
+      <textarea id="msg" rows="3" placeholder="Scrivi ciò che i giocatori leggeranno sulla pergamena…"></textarea>
+      <div style="display:flex;gap:6px;align-items:center;font-size:12px;flex-wrap:wrap">
+        <button class="ok" id="send">✉ Invia</button><span class="sp"></span>
+        Prova: <select id="skill"></select> CD <input id="dc" type="number" min="1" max="40" value="12" style="width:54px">
+        <button id="ask">🎲 Chiedi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="view" id="v-scena">
+  <div><div class="h">Cosa vedono (180°) e dove guardano</div><div class="pano" id="pano2"></div></div>
+  <div><div class="h">Hotspot e indizi</div><div class="card hsl" id="hsl2" style="grid-template-columns:1fr"></div>
+    <p class="muted">L'interruttore mostra o nasconde il punto a tutti. «Tutti» lo rende pubblico, un nome lo rende un indizio privato per quel giocatore.</p></div>
+</div>
+<div class="view" id="v-oggetti"></div>
+<div class="view" id="v-combat"><div><div class="h">Ordine di iniziativa e PF dei mostri</div><div class="card ini" id="ini2" style="flex-direction:column;align-items:stretch"></div>
+  <p class="muted">Il resto del combattimento lo progettiamo più avanti.</p></div></div>
+<div class="view" id="v-dungeon"><div class="soonbox"><div class="h">Dungeon e collegamenti</div>
+  <p>Qui creerai le stanze del dungeon e i passaggi tra una stanza e l'altra. La progettiamo insieme dopo la base della console.</p></div></div>
+<div id="toast"></div>
+
+<script src="net.js"></script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+/* Elemento DOM: il testo passa sempre da textContent (i dati dei visori non sono mai HTML) */
+function el(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue;
+  if(k==='on')for(const ev in v)e.addEventListener(ev,v[ev]);else if(k==='style')e.style.cssText=v;else if(k==='cls')e.className=v;else e.setAttribute(k,v)}
+  kids.flat().forEach(c=>{if(c==null||c===false)return;e.append(c instanceof Node?c:document.createTextNode(String(c)))});return e}
+function toast(t){const n=$('#toast');n.textContent=t;n.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>n.style.display='none',2600)}
+
+/* ---------- Dati (gli stessi del visore) ---------- */
+const PLAYERS=[
+  {id:'aldric',name:'Aldric',role:'Guerriero',color:'#e8a33d',hp:28,ac:18,slots:[],inv:['Spada lunga','Scudo di quercia','Torcia']},
+  {id:'elara',name:'Elara',role:'Maga',color:'#7fc8f8',hp:17,ac:12,slots:[4,2],inv:['Bastone di frassino','Libro degli incantesimi','Candela']},
+  {id:'brann',name:'Brann',role:'Ladro',color:'#ef6a5a',hp:21,ac:14,slots:[],inv:['Grimaldelli','Pugnale','Corda']},
+  {id:'sira',name:'Sira',role:'Chierica',color:'#9be38f',hp:27,ac:18,slots:[4,2],inv:['Mazza','Simbolo sacro','Pozione di cura']},
+  {id:'nyx',name:'Nyx',role:'Stregona',color:'#e07be0',hp:23,ac:15,slots:[4,2],inv:['Bastone ritorto','Borsa di componenti','Pietra fortunata']}];
+const PL=id=>PLAYERS.find(p=>p.id===id);
+const SCENES={biblioteca:{title:'La biblioteca sotto la torre',hotspots:[
+  {id:'libro',label:'Un libro fuori posto',yaw:-24.4,pitch:6.9},
+  {id:'diario',label:'Il diario sul leggio',yaw:24,pitch:-2.9},
+  {id:'rebus',label:'La pergamena',yaw:-60,pitch:4.1},
+  {id:'camino',label:'Il braciere',yaw:0,pitch:-1.3},
+  {id:'vetro',label:'La brina sulle sbarre',only:['elara'],yaw:58.2,pitch:16.8},
+  {id:'graffi',label:'Graffi sul pavimento',only:['brann'],yaw:33.4,pitch:-13}]}};
+const SKILLS=['Acrobazia','Addestrare animali','Arcano','Atletica','Furtività','Indagare','Inganno','Intimidire','Intrattenere','Intuizione','Medicina','Natura','Percezione','Persuasione','Rapidità di mano','Religione','Storia','Sopravvivenza'];
+
+/* ---------- Stato della console ---------- */
+const st={};PLAYERS.forEach(p=>st[p.id]={hp:p.hp,tmp:0,ds:[0,0],slots:p.slots.slice(),inv:p.inv.slice(),on:false,yaw:null,pitch:null,hand:0,look:'—'});
+let scene='biblioteca',hsMap={};          // {id:{off:true}|{only:[pl]}|{pub:true}}
+let dest='all',openEdit=null;
+const props=new Map();                     // proposte di tiro in attesa: pid -> {...}
+const feed=[];                             // eventi recenti
+const seenEvt=new Set(),lastShow={},lastHand={},lastPing={};
+let ini=[{name:'Scheletro A',init:15,hp:13,max:13,mon:true},{name:'Aldric',init:14},{name:'Brann',init:19},{name:'Sira',init:8}],turn=0;
+let room=null;
+
+/* ---------- Collegamento ---------- */
+function publish(){if(room)room.presence({role:'master',scene,hs:hsMap}).catch(()=>{})}
+function send(data){if(!room){toast('Non collegato: il messaggio non parte');return false}room.emit('master',data).catch(()=>toast('Invio non riuscito'));return true}
+
+const hsOf=()=>SCENES[scene].hotspots;
+function hsState(h){const o=hsMap[h.id];return{off:!!(o&&o.off),only:o&&o.only?o.only:o&&o.pub?null:h.only||null}}
+function lookName(p){const s=st[p];if(s.yaw==null)return'—';let best=null,bd=12;hsOf().forEach(h=>{const d=Math.hypot(h.yaw-s.yaw,h.pitch-s.pitch);if(d<bd){bd=d;best=h}});
+  return best?best.label:(Math.abs(s.yaw)<20?'davanti':s.yaw<0?'a sinistra':'a destra')}
+
+function addFeed(e){feed.unshift(Object.assign({at:Date.now()},e));if(feed.length>40)feed.pop();renderFeed()}
+function onPeers(ch){
+  const seen=new Set();
+  ch.peers.forEach(p=>{if(p.sameTab)return;const s=p.presence||{};if(typeof s.pl!=='string'||!PL(s.pl))return;const id=s.pl,S=st[id],P=PL(id);seen.add(id);
+    if(Number.isFinite(s.yaw)&&Number.isFinite(s.pitch)){S.yaw=s.yaw;S.pitch=s.pitch}
+    const t=s.st;if(t&&typeof t==='object'){if(Number.isFinite(t.hp))S.hp=Math.max(0,t.hp|0);if(Number.isFinite(t.tmp))S.tmp=Math.max(0,t.tmp|0);
+      if(Array.isArray(t.ds)&&t.ds.length===2)S.ds=t.ds.map(v=>Math.max(0,Math.min(3,v|0)));
+      if(Array.isArray(t.slots))S.slots=t.slots.map(v=>Math.max(0,v|0)).slice(0,9);
+      if(Array.isArray(t.inv))S.inv=t.inv.filter(x=>typeof x==='string').map(x=>x.slice(0,60)).slice(0,60)}
+    if(Number.isFinite(s.hand)&&s.hand!==lastHand[id]){if(lastHand[id]!==undefined||Date.now()-s.hand<15000){S.hand=Date.now();addFeed({kind:'hand',pl:id})}lastHand[id]=s.hand}
+    const pg=s.ping;if(pg&&typeof pg==='object'&&Number.isFinite(pg.t)&&pg.t!==lastPing[id]){const h=hsOf().find(x=>x.id===pg.hs);if(h&&lastPing[id]!==undefined||h&&Date.now()-pg.t<15000)addFeed({kind:'ping',pl:id,txt:h.label});lastPing[id]=pg.t}
+    const sh=typeof s.show==='string'?s.show.slice(0,60):null,to=typeof s.showTo==='string'&&PL(s.showTo)?s.showTo:null,k=sh?sh+'>'+(to||''):'';
+    if(k!==(lastShow[id]||'')){lastShow[id]=k;if(sh)addFeed({kind:'show',pl:id,txt:sh,to})}
+    const ev=s.evt;if(ev&&typeof ev==='object'&&typeof ev.id==='string'&&!seenEvt.has(ev.id)){seenEvt.add(ev.id);handleEvt(id,ev)}
+  });
+  PLAYERS.forEach(p=>{st[p.id].on=seen.has(p.id);st[p.id].look=lookName(p.id)});
+  const n=seen.size;$('#conn').textContent=(n?'🟢 ':'⚪ ')+n+'/5 visori collegati'+(room&&room.local?' (stesso browser)':'');
+  renderPlayers();renderPano();
+}
+function handleEvt(id,e){
+  if(e.to==='master'&&e.kind==='propose'&&typeof e.pid==='string'){props.set(e.pid,{pid:e.pid,pl:id,label:String(e.label||'Prova').slice(0,60),m:Number.isFinite(e.m)?e.m:0,dc:12,adv:0});renderFeed()}
+  else if(e.to==='master'&&e.kind==='cancel'){if(props.delete(e.pid))renderFeed()}
+  else if(e.to==='master'&&e.kind==='roll')addFeed({kind:'roll',pl:id,txt:String(e.label||'').slice(0,60),d:e.d|0,m:e.m|0,tot:e.tot|0,dc:Number.isFinite(e.dc)?e.dc:null,adv:e.adv|0});
+  else if(e.kind==='give'&&PL(e.to))addFeed({kind:'give',pl:id,to:e.to,txt:String(e.item||'').slice(0,60)});
+}
+
+/* ---------- Giocatori ---------- */
+const sign=n=>(n>=0?'+':'')+n;
+function setPl(id,patch){const S=st[id];Object.assign(S,patch);const out={pl:id};for(const k in patch)out[k]=patch[k];send({set:out});renderPlayers()}
+function renderPlayers(){const box=$('#players');box.textContent='';
+  PLAYERS.forEach(p=>{const S=st[p.id],open=openEdit===p.id;
+    const hp=Math.min(S.hp,p.hp),w=hp/p.hp*100,tw=Math.min(100-w,S.tmp/p.hp*100);
+    const slots=S.slots.length?'slot '+S.slots.map((v,i)=>'●'.repeat(Math.min(v,p.slots[i]||v))+'○'.repeat(Math.max(0,(p.slots[i]||0)-v))).join(' '):'';
+    const card=el('div',{cls:'card pg'+(S.on?'':' off')+(open?' open':'')},
+      el('span',{cls:'dot',style:'background:'+p.color}),
+      el('span',{cls:'nm'},p.name+' ',el('span',{cls:'cls'},p.role),S.hand?[' ',el('span',{cls:'hand',title:'Segna come gestita',on:{click:()=>{S.hand=0;renderPlayers()}}},'✋ chiede la parola')]:null),
+      el('span',null,'CA '+p.ac),
+      el('div',{cls:'bar'},el('i',{style:'width:'+w+'%'}),el('b',{style:'width:'+tw+'%'})),
+      el('div',{cls:'row'},el('span',null,'PF '+hp+'/'+p.hp),S.tmp?el('span',null,'+'+S.tmp+' temp'):null,slots?el('span',null,slots):null,
+        (hp===0||S.ds[0]||S.ds[1])?el('span',null,'☠ ✔'+S.ds[0]+' ✖'+S.ds[1]):null,el('span',null,S.on?'👁 '+S.look:'non collegato')),
+      el('div',{cls:'btns'},
+        el('button',{on:{click:()=>{openEdit=open?null:p.id;renderPlayers()}}},open?'✓ Chiudi':'± PF e slot'),
+        el('button',{on:{click:()=>{dest=p.id;renderDest();$('#msg').focus()}}},'✉ Pergamena'),
+        el('button',{on:{click:()=>{dest=p.id;renderDest();$('#skill').focus()}}},'🎲 Prova'),
+        el('button',{on:{click:()=>{showView('oggetti');document.getElementById('z-'+p.id).scrollIntoView()}}},'🎒 Zaino')),
+      open?editor(p,S):null);
+    box.append(card)})}
+function editor(p,S){const num=(v,min,max,fn)=>{const i=el('input',{type:'number',min,max,value:v});i.addEventListener('change',()=>{const n=Math.max(min,Math.min(max,parseInt(i.value)||0));fn(n)});return i};
+  return el('div',{cls:'edit'},
+    'PF',el('button',{on:{click:()=>setPl(p.id,{hp:Math.max(0,S.hp-1)})}},'−1'),num(S.hp,0,p.hp,n=>setPl(p.id,{hp:n})),el('button',{on:{click:()=>setPl(p.id,{hp:Math.min(p.hp,S.hp+1)})}},'+1'),
+    ' temp',num(S.tmp,0,99,n=>setPl(p.id,{tmp:n})),
+    ' morte ✔',num(S.ds[0],0,3,n=>setPl(p.id,{ds:[n,S.ds[1]]})),'✖',num(S.ds[1],0,3,n=>setPl(p.id,{ds:[S.ds[0],n]})),
+    S.slots.length?[' slot',...S.slots.map((v,i)=>num(v,0,p.slots[i]||9,n=>{const a=S.slots.slice();a[i]=n;setPl(p.id,{slots:a})}))]:null)}
+
+/* ---------- Scena ---------- */
+function renderPano(){['#pano1','#pano2'].forEach(sel=>{const box=$(sel);box.textContent='';
+  hsOf().forEach(h=>{const s=hsState(h);const x=(h.yaw+90)/180*100,y=(45-h.pitch)/90*100;
+    box.append(el('span',{cls:'hs'+(s.off?' off':'')+(s.only?' priv':''),style:`left:${x}%;top:${y}%`},(s.only?'🔒 ':'')+h.label+(s.only?' · solo '+s.only.map(i=>PL(i).name).join(', '):'')+(s.off?' (nascosto)':'')))});
+  PLAYERS.forEach(p=>{const S=st[p.id];if(!S.on||S.yaw==null)return;const x=Math.max(0,Math.min(100,(S.yaw+90)/180*100)),y=Math.max(0,Math.min(100,(45-S.pitch)/90*100));
+    box.append(el('span',{cls:'look',title:p.name,style:`left:${x}%;top:${y}%;background:${p.color}`}))});
+  box.append(el('span',{cls:'axis',style:'left:8px'},'◀ sinistra 90°'),el('span',{cls:'axis',style:'left:48%'},'davanti'),el('span',{cls:'axis',style:'right:8px'},'destra 90° ▶'))})}
+function renderHs(){['#hsl1','#hsl2'].forEach(sel=>{const box=$(sel);box.textContent='';
+  hsOf().forEach(h=>{const s=hsState(h);
+    const sw=el('select',null,el('option',{value:''},'Tutti'),PLAYERS.map(p=>el('option',{value:p.id},'solo '+p.name)));sw.value=s.only&&s.only.length===1?s.only[0]:'';
+    sw.addEventListener('change',()=>{const o=Object.assign({},hsMap[h.id]);delete o.only;delete o.pub;if(sw.value)o.only=[sw.value];else o.pub=true;hsMap[h.id]=o;publish();renderHs();renderPano()});
+    box.append(el('div',{cls:'it'},el('button',{cls:'tg'+(s.off?' x':''),title:s.off?'Mostra':'Nascondi',on:{click:()=>{const o=Object.assign({},hsMap[h.id]);o.off=!s.off;hsMap[h.id]=o;publish();renderHs();renderPano()}}}),
+      el('span',{style:'flex:1'},h.label),sw))})})}
+
+/* ---------- Arrivi dai visori ---------- */
+const ago=t=>{const s=(Date.now()-t)/1000|0;return s<50?'ora':s<3600?Math.round(s/60)+' min fa':Math.round(s/3600)+' h fa'};
+function renderFeed(){const box=$('#feed');box.textContent='';
+  props.forEach(o=>{const P=PL(o.pl);const dc=el('input',{type:'number',min:1,max:40,value:o.dc,style:'width:54px'});dc.addEventListener('change',()=>o.dc=parseInt(dc.value)||null);
+    const seg=el('span',{cls:'seg'},[['Svantaggio',-1],['Normale',0],['Vantaggio',1]].map(([t,v])=>el('button',{cls:o.adv===v?'on':'',on:{click:()=>{o.adv=v;renderFeed()}}},t)));
+    box.append(el('div',{cls:'card prop ev'},el('b',null,'🎲 '+P.name+' propone: '+o.label+' ('+sign(o.m)+')'),
+      el('div',{style:'margin:7px 0;display:flex;gap:8px;align-items:center'},'CD',dc,seg),
+      el('button',{cls:'ok',on:{click:()=>{if(send({answer:{pid:o.pid,ok:true,dc:o.dc||undefined,adv:o.adv}})){props.delete(o.pid);addFeed({kind:'ans',pl:o.pl,txt:o.label,ok:true})}}}},'✔ Accetta'),' ',
+      el('button',{cls:'no',on:{click:()=>{if(send({answer:{pid:o.pid,ok:false}})){props.delete(o.pid);addFeed({kind:'ans',pl:o.pl,txt:o.label,ok:false})}}}},'✖ Rifiuta')))});
+  feed.forEach(e=>{const P=PL(e.pl),n=P?P.name:'?';let body;
+    if(e.kind==='hand')body=['✋ ',el('b',null,n),' chiede la parola'];
+    else if(e.kind==='ping')body=['📍 ',el('b',null,n),' segnala: ',el('b',null,e.txt)];
+    else if(e.kind==='show')body=['👁 ',el('b',null,n),' mostra '+(e.to?'a '+PL(e.to).name:'a tutti')+': ',el('b',null,e.txt)];
+    else if(e.kind==='give')body=['🎒 ',el('b',null,n),' passa a '+PL(e.to).name+': ',el('b',null,e.txt)];
+    else if(e.kind==='ans')body=[e.ok?'✔ Accettata':'✖ Rifiutata',' la proposta di ',el('b',null,n),': '+e.txt];
+    else if(e.kind==='roll'){const ok=e.dc==null?null:e.tot>=e.dc;body=['🎲 ',el('b',null,n),': '+e.txt+' ',el('b',null,String(e.tot)),' ('+e.d+sign(e.m)+(e.adv?e.adv>0?', vantaggio':', svantaggio':'')+')'+(e.dc!=null?' vs CD '+e.dc+' → ':''),ok==null?null:el('span',{style:'color:'+(ok?'#8fd16a':'#ff8a7a')},ok?'riuscita':'fallita')]}
+    else if(e.kind==='sent')body=['✉ A '+e.txt+': ',el('i',null,e.msg)];
+    box.append(el('div',{cls:'card ev'},body,' ',el('small',null,'· '+ago(e.at))))});
+  if(!props.size&&!feed.length)box.append(el('div',{cls:'muted'},'Qui arrivano le richieste di tiro, i dadi, gli oggetti mostrati o passati e chi chiede la parola.'))}
+
+/* ---------- Pergamena e prova ---------- */
+function renderDest(){const box=$('#dest');box.textContent='';
+  [['all','Tutti'],...PLAYERS.map(p=>[p.id,p.name])].forEach(([id,t])=>box.append(el('button',{cls:dest===id?'on':'',on:{click:()=>{dest=id;renderDest()}}},t)))}
+function sendScroll(roll){const t=$('#msg').value.trim();
+  const text=t||(roll?'Fate una prova di '+roll.skill+'.':'');if(!text){toast('Scrivi prima il messaggio');return}
+  const d={text:text.slice(0,400)};if(dest!=='all')d.to=dest;if(roll)d.roll=roll;
+  if(send(d)){addFeed({kind:'sent',txt:dest==='all'?'tutti':PL(dest).name,msg:text+(roll?' (prova di '+roll.skill+', CD '+roll.dc+')':'')});$('#msg').value='';toast('Inviato')}}
+$('#send').addEventListener('click',()=>sendScroll(null));
+$('#ask').addEventListener('click',()=>sendScroll({skill:$('#skill').value,dc:parseInt($('#dc').value)||10}));
+SKILLS.forEach(s=>$('#skill').append(el('option',{value:s},s)));$('#skill').value='Percezione';
+
+/* ---------- Oggetti ---------- */
+function renderItems(){const box=$('#v-oggetti');box.textContent='';
+  PLAYERS.forEach(p=>{const S=st[p.id];const name=el('input',{placeholder:'Nome dell\'oggetto',maxlength:60}),desc=el('textarea',{rows:2,placeholder:'Descrizione (la legge il giocatore)',maxlength:300});
+    box.append(el('div',{cls:'card',id:'z-'+p.id},el('div',{cls:'nm'},el('span',{cls:'dot',style:'display:inline-block;margin-right:6px;background:'+p.color}),p.name+' ',el('span',{cls:'cls'},S.on?'collegato':'non collegato')),
+      el('div',{cls:'zl'},S.inv.map(n=>el('div',null,el('span',null,n),el('button',{cls:'no',on:{click:()=>{if(send({take:{pl:p.id,name:n}})){S.inv=S.inv.filter(x=>x!==n);renderItems();toast('Tolto a '+p.name+': '+n)}}}},'Togli')))),
+      el('div',{cls:'give'},name,desc,el('div',{cls:'muted'},'Modello 3D: per ora quello generico; la scelta del modello arriva dopo.'),
+        el('button',{cls:'ok',on:{click:()=>{const n=name.value.trim();if(!n){toast('Dai un nome all\'oggetto');return}
+          if(send({give:{pl:p.id,name:n,desc:desc.value.trim()}})){S.inv.push(n);renderItems();toast('Dato a '+p.name+': '+n)}}}},'＋ Dai a '+p.name))))})}
+
+/* ---------- Iniziativa ---------- */
+function renderIni(){const order=ini.slice().sort((a,b)=>b.init-a.init);if(turn>=order.length)turn=0;
+  const mk=(full)=>{const box=el('div',{style:'display:contents'});
+    order.forEach((c,i)=>{const cell=el('div',{cls:'c'+(i===turn?' cur':'')},(i===turn?'▶ ':'')+c.name+' '+c.init);
+      if(c.mon){const hp=el('input',{type:'number',min:0,max:999,value:c.hp,title:'PF del mostro'});hp.addEventListener('change',()=>{c.hp=Math.max(0,parseInt(hp.value)||0);renderIni()});cell.append(' · PF',hp,'/'+c.max)}
+      if(full)cell.append(el('button',{on:{click:()=>{ini=ini.filter(x=>x!==c);renderIni()}}},'✕'));
+      box.append(cell)});return box};
+  const nm=el('input',{placeholder:'Nome',style:'width:110px'}),ii=el('input',{type:'number',placeholder:'Inic.',style:'width:60px'}),hp=el('input',{type:'number',placeholder:'PF',style:'width:60px'});
+  const add=el('div',{cls:'c'},'+ ',nm,ii,hp,el('button',{on:{click:()=>{const n=nm.value.trim();if(!n)return;const h=parseInt(hp.value);ini.push(Object.assign({name:n.slice(0,30),init:parseInt(ii.value)||10},h>0?{hp:h,max:h,mon:true}:{}));renderIni()}}},'Aggiungi'));
+  const next=el('button',{on:{click:()=>{turn=(turn+1)%Math.max(1,ini.length);renderIni()}}},'Turno ▶');
+  const b1=$('#ini1');b1.textContent='';b1.append(mk(false),el('button',{on:{click:()=>showView('combat')}},'Modifica'),next);
+  const b2=$('#ini2');b2.textContent='';b2.append(mk(true),add,next.cloneNode(true));b2.lastChild.addEventListener('click',()=>{turn=(turn+1)%Math.max(1,ini.length);renderIni()})}
+
+/* ---------- Schede in alto ---------- */
+function showView(v){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));if(v==='oggetti')renderItems()}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>showView(t.dataset.v)));
+$('#sceneSel').addEventListener('change',e=>{scene=e.target.value;publish();renderPano();renderHs()});
+
+renderPlayers();renderPano();renderHs();renderFeed();renderDest();renderIni();
+setInterval(renderFeed,30000);
+window.openRoom().then(r=>{if(!r){$('#conn').textContent='🔴 non collegato';return}room=r;publish();setInterval(publish,5000);r.onPeers(onPeers,()=>{})}).catch(()=>{$('#conn').textContent='🔴 non collegato'});
+})();
+</script>
+</body></html>

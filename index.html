@@ -102,6 +102,7 @@ input[type=file]{font-size:16px;margin:4px 0 10px;max-width:100%;color:var(--sof
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/SkeletonUtils.js"></script>
+<script src="net.js"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s);
@@ -441,7 +442,7 @@ const inv=()=>invFor[me.id]||(invFor[me.id]=me.inv.map(n=>({name:n,desc:''})));
 /* ---------- 1. Menù a raggiera su un oggetto ---------- */
 let radial=null;
 const rbExam=button(.8,.26,'Esamina',()=>{const h=radial.hs;closeRadial();openDetail(h)},'main');
-const rbTake=button(.8,.26,'Prendi',()=>{const h=radial.hs;taken.add(h.id);lastTaken=h.item.name;inv().push({name:h.item.name,desc:h.item.desc});closeRadial();notify('Nello zaino: '+h.item.name)});
+const rbTake=button(.8,.26,'Prendi',()=>{const h=radial.hs;taken.add(h.id);lastTaken=h.item.name;inv().push({name:h.item.name,desc:h.item.desc});closeRadial();lastSent=[999,999];notify('Nello zaino: '+h.item.name)});
 const rbFlag=button(.8,.26,'Segnala al master',()=>{const h=radial.hs;closeRadial();pingMaster(h);notify('Hai segnalato «'+h.label+'» al master')});
 function openRadial(h){
   radial={hs:h,away:0};tag.visible=false;
@@ -503,7 +504,7 @@ function rollDice(f,crit){const t=String(f).replace(/−/g,'-').match(/^(\d+)d(\
 function rollD20(label,m,dc,cb,o){o=o||{};const[y,p]=ypOf(fwd());const a=1+Math.floor(Math.random()*20),b=1+Math.floor(Math.random()*20),adv=o.adv||0,d=adv>0?Math.max(a,b):adv<0?Math.min(a,b):a;
   roll={t:0,dur:1.4,yaw:y,pitch:Math.max(-12,Math.min(10,p)),d,m,tot:d+m,label,dc,cb,adv,pair:[a,b],dmg:o.dmg?rollDice(o.dmg,d===20):null,dmgF:o.dmg,typ:o.typ||'',spin:new V3(8+Math.random()*12,8+Math.random()*12,4+Math.random()*8),shown:false};
   die.visible=true;dieRes.visible=false;tag.visible=false}
-function showRoll(r){const{c,pw,ph}=dieRes.userData;c.clearRect(0,0,pw,ph);rr(c,4,4,pw-8,ph-8,44);c.fillStyle='rgba(18,11,7,.95)';c.fill();
+function showRoll(r){if(!r.sent){r.sent=1;sendEvt({to:'master',kind:'roll',label:r.label,d:r.d,m:r.m,tot:r.tot,dc:r.dc==null?null:r.dc,adv:r.adv||0})}const{c,pw,ph}=dieRes.userData;c.clearRect(0,0,pw,ph);rr(c,4,4,pw-8,ph-8,44);c.fillStyle='rgba(18,11,7,.95)';c.fill();
   const ok=r.dc==null?null:r.tot>=r.dc;c.lineWidth=6;c.strokeStyle=r.d===20?'#7fe07a':r.d===1?'#e0574a':'#d9a441';c.stroke();
   c.beginPath();c.arc(150,ph/2,110,0,7);c.fillStyle=r.d===20?'#2f6b2c':r.d===1?'#7a1f18':'#5a1010';c.fill();
   c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font=`700 130px ${FB}`;c.fillText(String(r.d),150,ph/2+6);
@@ -659,7 +660,7 @@ function drawPend(){if(!pend)return;const{c,pw,ph}=pendC.userData;c.clearRect(0,
 function propose(o){if(pend&&pend.key===o.key){cancelPropose();return}if(pend)cancelPropose(true);
   pend=Object.assign({id:Math.random().toString(36).slice(2,9),at:performance.now()},o);
   sendEvt({to:'master',kind:'propose',pid:pend.id,label:o.label,m:o.m});
-  if(simOn)pend.simAt=performance.now()+2600;
+  if(simOn&&!masterOn)pend.simAt=performance.now()+2600;
   notify('Hai proposto al master: '+o.label);drawPend();if(downOpen)drawDown()}
 function cancelPropose(silent){if(!pend)return;sendEvt({to:'master',kind:'cancel',pid:pend.id});pend=null;pendC.visible=false;if(!silent)notify('Proposta annullata');if(downOpen)drawDown()}
 function masterAnswer(d){if(!pend||!d||d.pid!==pend.id)return;const o=pend;pend=null;pendC.visible=false;
@@ -963,30 +964,44 @@ function updateMarkers(dt,now){
 
 /* ================= Stanza condivisa (se disponibile) ================= */
 let room$=null,lastSent=[999,999],sentAt=0;
-if(window.claude&&typeof window.claude.use==='function'){
-  window.claude.use('room').then(r=>{
+let masterOn=false,hsState=null;
+if(window.openRoom){
+  window.openRoom().then(r=>{
     if(!r)return;room$=r;
     r.onPeers(ch=>{
-      realPeers=new Map();
+      realPeers=new Map();let mOn=false;
       ch.peers.forEach(p=>{const s=p.presence||{};if(p.sameTab||p.kind!=='viewer')return;
+        if(s.role==='master'){mOn=true;if(s.hs&&typeof s.hs==='object')applyHs(s.hs);return}
         if(typeof s.pl==='string'&&PLAYERS.some(x=>x.id===s.pl)&&Number.isFinite(s.yaw)&&Number.isFinite(s.pitch)){realPeers.set(p.peer,{pl:s.pl,yaw:s.yaw,pitch:s.pitch,show:typeof s.show==='string'?s.show.slice(0,60):null,showTo:typeof s.showTo==='string'?s.showTo:null,st:s.st&&Number.isFinite(s.st.hp)?{hp:Math.max(0,s.st.hp|0),tmp:Number.isFinite(s.st.tmp)?Math.max(0,s.st.tmp|0):0}:null});
           const ev=s.evt;if(ev&&typeof ev==='object'&&ev.to===me.id&&typeof ev.id==='string'&&!seenEvt.has(ev.id)){seenEvt.add(ev.id);handleEvt(ev)}}});
+      if(mOn!==masterOn){masterOn=mOn;if(mOn){clearTimeout(demoTimer);if(pend)pend.simAt=0}}
       const n=realPeers.size;if(n)$('#peersNote').textContent=`Collegati adesso: ${n} ${n===1?'altra persona':'altre persone'}. I loro sguardi sostituiscono i compagni simulati.`;
     },()=>{});
-    r.on('master',msg=>{const d=msg&&msg.data||{},t=d.text;if(typeof t==='string'&&state==='play'){const[y,p]=ypOf(fwd());const rq=d.roll&&typeof d.roll.skill==='string'&&SKILLS[d.roll.skill]?{skill:d.roll.skill,dc:Number.isFinite(d.roll.dc)?d.roll.dc:null}:null;showMaster(t.slice(0,400),y,p,rq)}
+    r.on('master',msg=>{const d=msg&&msg.data||{},t=d.text;const forMe=!d.to||d.to===me.id;if(typeof t==='string'&&state==='play'&&forMe){const[y,p]=ypOf(fwd());const rq=d.roll&&typeof d.roll.skill==='string'&&SKILLS[d.roll.skill]?{skill:d.roll.skill,dc:Number.isFinite(d.roll.dc)?d.roll.dc:null}:null;showMaster(t.slice(0,400),y,p,rq)}
       if(state!=='play')return;
       if(d.answer&&typeof d.answer==='object')masterAnswer({pid:d.answer.pid,ok:!!d.answer.ok,dc:Number.isFinite(d.answer.dc)?d.answer.dc:undefined,adv:+d.answer.adv||0});
       const st=d.set;if(st&&typeof st==='object'&&st.pl===me.id){const L=S();
         if(Number.isFinite(st.tmp)){setTmp(st.tmp);notify('Il master: PF temporanei '+L.tmp)}
+        if(Number.isFinite(st.hp)){L.hp=Math.max(0,Math.min(me.hp,st.hp|0));hudKey='';lastSent=[999,999];notify('Il master: PF '+L.hp+'/'+me.hp)}
+        if(Array.isArray(st.slots)&&L.slots.length===st.slots.length&&st.slots.every(Number.isFinite)){L.slots=st.slots.map((v,i)=>Math.max(0,Math.min((me.slots||[])[i]||0,v|0)));hudKey='';lastSent=[999,999];notify('Il master aggiorna i tuoi slot')}
         if(Array.isArray(st.ds)&&st.ds.length===2&&st.ds.every(Number.isFinite)){L.ds=st.ds.map(v=>Math.max(0,Math.min(3,v|0)));hudKey='';lastSent=[999,999];notify('Il master aggiorna i tiri contro la morte')}
-        if(downOpen)drawDown()}},()=>{});
+        if(downOpen)drawDown()}
+      const g=d.give;if(g&&typeof g==='object'&&g.pl===me.id&&typeof g.name==='string'){const it={name:g.name.slice(0,60),desc:String(g.desc||'').slice(0,300)};inv().push(it);lastTaken=it.name;notify('Il master ti dà: '+it.name);lastSent=[999,999];if(downOpen)drawDown()}
+      const k=d.take;if(k&&typeof k==='object'&&k.pl===me.id&&typeof k.name==='string'){const a=inv(),i=a.findIndex(x=>x.name===k.name);if(i>=0){a.splice(i,1);if(showing===k.name)setShowing(null);notify('Il master ti toglie: '+k.name);lastSent=[999,999];if(downOpen)drawDown()}}
+    },()=>{});
   }).catch(()=>{});
 }
+/* Il master decide quali punti sono visibili e a chi: {id:{off:true}|{only:[pl]}} */
+function applyHs(m){const k=JSON.stringify(m);if(k===hsState)return;hsState=k;
+  SCENE.hotspots.forEach(h=>{if(!('only0' in h))h.only0=h.only;const o=m[h.id];if(o&&Array.isArray(o.only))h.only=o.only.filter(x=>typeof x==='string');else if(o&&o.pub)h.only=undefined;else h.only=h.only0;h.off=!!(o&&o.off);
+    h.sprite.material.map=(h.only?privRing:pubRing);h.sprite.material.needsUpdate=true;
+    if(state==='play')h.sprite.visible=!h.off&&(!h.only||h.only.includes(me.id))});
+  if(detailHs&&!detailHs.sprite.visible)closeDetail()}
 function sendPresence(yaw,pitch,now){
   if(!room$||now-sentAt<100)return;
   if(Math.abs(yaw-lastSent[0])<.5&&Math.abs(pitch-lastSent[1])<.5)return;
   sentAt=now;lastSent=[yaw,pitch];
-  room$.presence({pl:me.id,scene:SCENE.id,yaw:+yaw.toFixed(1),pitch:+pitch.toFixed(1),show:showing||undefined,showTo:showTo||undefined,evt:evtQ||undefined,st:(L=>({hp:L.hp,tmp:L.tmp,ds:L.ds}))(S())}).catch(()=>{});
+  room$.presence({pl:me.id,scene:SCENE.id,yaw:+yaw.toFixed(1),pitch:+pitch.toFixed(1),show:showing||undefined,showTo:showTo||undefined,evt:evtQ||undefined,st:(L=>({hp:L.hp,tmp:L.tmp,ds:L.ds,slots:L.slots,inv:inv().map(x=>x.name)}))(S())}).catch(()=>{});
 }
 let evtQ=null;const seenEvt=new Set();
 function sendEvt(e){const q=evtQ=Object.assign({id:Math.random().toString(36).slice(2,9),from:me.id},e);lastSent=[999,999];setTimeout(()=>{if(evtQ===q){evtQ=null;lastSent=[999,999]}},8000)}
@@ -1156,10 +1171,10 @@ function enter(asVR){
   rets[0].style.display=asVR?'none':'block';rets[1].style.display=rets[2].style.display=asVR?'block':'none';
   closeDetail();closeRadial();closeScroll();closeBook();closeList();setShowing(null);setDown(false);if(setPinned)unpinSettings();hudKey='';hud.position.copy(dirOf(0,-27).multiplyScalar(2.3));calibOn=false;calib.visible=false;calBtns.forEach(b=>b.visible=false);
   if(asVR&&!calibrated)setTimeout(()=>{if(state==='play'&&vr)openCalib()},1500);
-  SCENE.hotspots.forEach(h=>h.sprite.visible=!h.only||h.only.includes(me.id));
+  SCENE.hotspots.forEach(h=>h.sprite.visible=!h.off&&(!h.only||h.only.includes(me.id)));
   grpKey='';drawEdges();layout();
   setTimeout(()=>{if(state==='play'&&!gyroLive())toast(asVR?'Giroscopio non disponibile qui: trascina con il dito per guardarti intorno.':'Trascina per guardarti intorno. Fissa un punto luminoso, oppure toccalo.',4500)},1200);
-  clearTimeout(demoTimer);const demo=()=>{if(state!=='play')return;if(downOpen||lpOn||detailHs||bookOn||calibOn||radial||roll||scrollOn){demoTimer=setTimeout(demo,4000);return}{const[y,p]=ypOf(fwd());showMaster('Un soffio gelido piega le fiamme delle torce e la grata cala da sola alle vostre spalle. Fate una prova di Percezione.',y,p,{skill:'Percezione'})}};demoTimer=setTimeout(demo,12000);
+  clearTimeout(demoTimer);const demo=()=>{if(state!=='play')return;if(downOpen||lpOn||detailHs||bookOn||calibOn||radial||roll||scrollOn){demoTimer=setTimeout(demo,4000);return}{const[y,p]=ypOf(fwd());showMaster('Un soffio gelido piega le fiamme delle torce e la grata cala da sola alle vostre spalle. Fate una prova di Percezione.',y,p,{skill:'Percezione'})}};if(!masterOn)demoTimer=setTimeout(demo,12000);
 }
 function exit(){
   state='menu';vr=false;pend=null;closeInspect();closeDetail();closeRadial();closeScroll();closeBook();closeList();setShowing(null);setDown(false);hud.visible=false;die.visible=dieRes.visible=false;roll=null;if(setPinned)unpinSettings();tag.visible=note3.visible=false;clearTimeout(demoTimer);stopMusic();
