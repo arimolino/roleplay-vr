@@ -502,14 +502,14 @@ const dieRes=card(1.8,.42,1400);dieRes.renderOrder=32;
 let roll=null;
 function rollDice(f,crit){const t=String(f).replace(/−/g,'-').match(/^(\d+)d(\d+)\s*([+-]\s*\d+)?$/);if(!t)return null;let n=0;const k=+t[1]*(crit?2:1);for(let i=0;i<k;i++)n+=1+Math.floor(Math.random()*+t[2]);return Math.max(1,n+(t[3]?+t[3].replace(/\s/g,''):0))}
 function rollD20(label,m,dc,cb,o){o=o||{};const[y,p]=ypOf(fwd());const a=1+Math.floor(Math.random()*20),b=1+Math.floor(Math.random()*20),adv=o.adv||0,d=adv>0?Math.max(a,b):adv<0?Math.min(a,b):a;
-  roll={t:0,dur:1.4,yaw:y,pitch:Math.max(-12,Math.min(10,p)),d,m,tot:d+m,label,dc,cb,adv,pair:[a,b],dmg:o.dmg?rollDice(o.dmg,d===20):null,dmgF:o.dmg,typ:o.typ||'',spin:new V3(8+Math.random()*12,8+Math.random()*12,4+Math.random()*8),shown:false};
+  roll={t:0,dur:1.4,yaw:y,pitch:Math.max(-12,Math.min(10,p)),d,m,tot:d+m,label,dc,cb,adv,pair:[a,b],dmg:o.dmg?rollDice(o.dmg,d===20):null,dmgF:o.dmg,typ:o.typ||'',search:o.search||null,spin:new V3(8+Math.random()*12,8+Math.random()*12,4+Math.random()*8),shown:false};
   die.visible=true;dieRes.visible=false;tag.visible=false}
-function showRoll(r){if(!r.sent){r.sent=1;sendEvt({to:'master',kind:'roll',label:r.label,d:r.d,m:r.m,tot:r.tot,dc:r.dc==null?null:r.dc,adv:r.adv||0})}const{c,pw,ph}=dieRes.userData;c.clearRect(0,0,pw,ph);rr(c,4,4,pw-8,ph-8,44);c.fillStyle='rgba(18,11,7,.95)';c.fill();
+function showRoll(r){if(!r.sent){r.sent=1;sendEvt({to:'master',kind:'roll',label:r.label,d:r.d,m:r.m,tot:r.tot,dc:r.dc==null?null:r.dc,adv:r.adv||0,search:r.search||undefined})}const{c,pw,ph}=dieRes.userData;c.clearRect(0,0,pw,ph);rr(c,4,4,pw-8,ph-8,44);c.fillStyle='rgba(18,11,7,.95)';c.fill();
   const ok=r.dc==null?null:r.tot>=r.dc;c.lineWidth=6;c.strokeStyle=r.d===20?'#7fe07a':r.d===1?'#e0574a':'#d9a441';c.stroke();
   c.beginPath();c.arc(150,ph/2,110,0,7);c.fillStyle=r.d===20?'#2f6b2c':r.d===1?'#7a1f18':'#5a1010';c.fill();
   c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font=`700 130px ${FB}`;c.fillText(String(r.d),150,ph/2+6);
   c.textAlign='left';c.fillStyle='#fbf1dc';fitLine(c,`${r.label}: ${r.d} ${fmt(r.m)} = ${r.tot}`,300,ph*.38,pw-340,84,`700 #px ${FB}`);
-  const l2=[r.adv?(r.adv>0?'Vantaggio':'Svantaggio')+` (${r.pair[0]} e ${r.pair[1]})`:'',r.d===20?'Venti naturale!':r.d===1?'Uno naturale…':ok===true?'Successo':ok===false?'Fallimento':r.dmg!=null?`Se colpisce: ${r.dmg} danni ${r.typ}`:'Il risultato va al master'].filter(Boolean).join(' · ');
+  const l2=[r.adv?(r.adv>0?'Vantaggio':'Svantaggio')+` (${r.pair[0]} e ${r.pair[1]})`:'',r.d===20?'Venti naturale!':r.d===1?'Uno naturale…':ok===true?'Successo':ok===false?'Fallimento':r.dmg!=null?`Se colpisce: ${r.dmg} danni ${r.typ}`:r.search?'Il master valuta cosa trovi…':'Il risultato va al master'].filter(Boolean).join(' · ');
   c.fillStyle=ok===true?'#8fe08a':ok===false?'#ff8a7a':'#c9b896';fitLine(c,l2,300,ph*.76,pw-340,66,`600 #px ${FB}`);
   done(dieRes);placeAt(dieRes,r.yaw,r.pitch-11,2.1);dieRes.visible=true;
   ping({roll:{label:r.label,d:r.d,m:r.m,tot:r.tot,adv:r.adv,dmg:r.dmg}});if(r.cb)r.cb(ok,r)}
@@ -800,7 +800,7 @@ function closeBook(){bookOn=false;book.visible=false;bkBtns.forEach(b=>b.visible
 
 /* ---------- 3. Messaggi del master: pergamena, a volte con una prova da tirare ---------- */
 const scroll=card(2.0,1.1,1200);scroll.renderOrder=16;let scrollAway=0,scrollOn=false,scrollRoll=null;
-const okBtn=button(.9,.23,'Ho capito',()=>{const r=scrollRoll;closeScroll();if(r)rollD20(r.skill,skillMod(me,r.skill),r.dc==null?null:r.dc)},'main');
+const okBtn=button(.9,.23,'Ho capito',()=>{const r=scrollRoll;closeScroll();if(r)rollD20(r.skill,skillMod(me,r.skill),r.dc==null?null:r.dc,null,r.search?{search:r.search}:null)},'main');
 okBtn.renderOrder=17;
 function showMaster(text,yaw,pitch,rq){const m=scroll,{c,pw,ph}=m.userData;c.clearRect(0,0,pw,ph);seed=11;c.save();rr(c,6,6,pw-12,ph-12,30);c.clip();parchment(c,pw,ph);c.restore();
   c.fillStyle='#6b1d14';c.textAlign='left';c.textBaseline='alphabetic';fitLine(c,'Il master',64,100,pw-128,72,`700 #px ${FT}`);
@@ -977,7 +977,7 @@ if(window.openRoom){
       if(mOn!==masterOn){masterOn=mOn;if(mOn){clearTimeout(demoTimer);if(pend)pend.simAt=0}}
       const n=realPeers.size;if(n)$('#peersNote').textContent=`Collegati adesso: ${n} ${n===1?'altra persona':'altre persone'}. I loro sguardi sostituiscono i compagni simulati.`;
     },()=>{});
-    r.on('master',msg=>{const d=msg&&msg.data||{},t=d.text;const forMe=!d.to||d.to===me.id;if(typeof t==='string'&&state==='play'&&forMe){const[y,p]=ypOf(fwd());const rq=d.roll&&typeof d.roll.skill==='string'&&SKILLS[d.roll.skill]?{skill:d.roll.skill,dc:Number.isFinite(d.roll.dc)?d.roll.dc:null}:null;showMaster(t.slice(0,400),y,p,rq)}
+    r.on('master',msg=>{const d=msg&&msg.data||{},t=d.text;const forMe=!d.to||d.to===me.id;if(typeof t==='string'&&state==='play'&&forMe){const[y,p]=ypOf(fwd());const rq=d.roll&&typeof d.roll.skill==='string'&&SKILLS[d.roll.skill]?{skill:d.roll.skill,dc:Number.isFinite(d.roll.dc)?d.roll.dc:null,search:typeof d.roll.search==='string'?d.roll.search.slice(0,20):null}:null;showMaster(t.slice(0,400),y,p,rq)}
       if(state!=='play')return;
       if(d.answer&&typeof d.answer==='object')masterAnswer({pid:d.answer.pid,ok:!!d.answer.ok,dc:Number.isFinite(d.answer.dc)?d.answer.dc:undefined,adv:+d.answer.adv||0});
       const st=d.set;if(st&&typeof st==='object'&&st.pl===me.id){const L=S();
@@ -992,10 +992,11 @@ if(window.openRoom){
   }).catch(()=>{});
 }
 /* Il master decide quali punti sono visibili e a chi: {id:{off:true}|{only:[pl]}} */
-function applyHs(m){const k=JSON.stringify(m);if(k===hsState)return;hsState=k;
+function applyHs(m){const k=JSON.stringify(m);if(k===hsState)return;hsState=k;let found=0;
   SCENE.hotspots.forEach(h=>{if(!('only0' in h))h.only0=h.only;const o=m[h.id];if(o&&Array.isArray(o.only))h.only=o.only.filter(x=>typeof x==='string');else if(o&&o.pub)h.only=undefined;else h.only=h.only0;h.off=!!(o&&o.off);
     h.sprite.material.map=(h.only?privRing:pubRing);h.sprite.material.needsUpdate=true;
-    if(state==='play')h.sprite.visible=!h.off&&(!h.only||h.only.includes(me.id))});
+    if(state==='play'){const v=!h.off&&(!h.only||h.only.includes(me.id));if(v&&!h.sprite.visible)found++;h.sprite.visible=v}});
+  if(found)notify(found>1?'Hai notato qualcosa ('+found+')':'Hai notato qualcosa');
   if(detailHs&&!detailHs.sprite.visible)closeDetail()}
 function sendPresence(yaw,pitch,now){
   if(!room$||now-sentAt<100)return;
