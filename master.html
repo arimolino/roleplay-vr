@@ -48,7 +48,10 @@ input,select,textarea{background:#15110d;border:1px solid #4a3a28;border-radius:
 .ini{display:flex;gap:6px;font-size:12px;align-items:center;flex-wrap:wrap}.ini .c{padding:4px 8px;border-radius:5px;background:#2b2219;border:1px solid #47382a;display:flex;gap:6px;align-items:center}.ini .cur{border-color:#d9a441;background:#3a2d1f}
 .ini .c input{width:44px;padding:1px 4px}
 .muted{color:#a8916b;font-size:12px}
-#v-scena,#v-oggetti,#v-combat,#v-dungeon{padding:16px;gap:14px;align-content:start;overflow:auto}
+#v-catalogo{grid-template-columns:minmax(0,1fr) 440px}
+.hst tr.sel{background:#3a2d1f;outline:2px solid #d9a441}.hst tr{cursor:pointer}.ty{font-size:12px;padding:1px 8px;border-radius:9px;border:1px solid #8a7350}
+.fl{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#a8916b}.fl input,.fl select,.fl textarea{font-size:14px}
+#v-scena,#v-oggetti,#v-catalogo,#v-combat,#v-dungeon{padding:16px;gap:14px;align-content:start;overflow:auto}
 #v-scena{grid-template-columns:minmax(0,1fr) 520px}
 table.hst{width:100%;border-collapse:collapse;font-size:13px}.hst td,.hst th{padding:4px;border-bottom:1px solid #3b2f24;text-align:left}.hst th{color:#a8916b;font-weight:normal;font-size:12px}
 button[disabled]{opacity:.45;cursor:default}
@@ -64,6 +67,7 @@ button[disabled]{opacity:.45;cursor:default}
   <button class="tab on" data-v="tavolo">Tavolo</button>
   <button class="tab" data-v="scena">Scena</button>
   <button class="tab" data-v="oggetti">Oggetti</button>
+  <button class="tab" data-v="catalogo">Catalogo</button>
   <button class="tab" data-v="combat">Combattimento</button>
   <button class="tab soon" data-v="dungeon">Dungeon e collegamenti · in arrivo</button>
   <span class="sp"></span>
@@ -107,6 +111,11 @@ button[disabled]{opacity:.45;cursor:default}
     <p class="muted">La scena parte con tutti i punti nascosti. La «CD per trovarlo» serve alle prove di ricerca: la console propone i punti con CD fino al risultato. Senza CD («—») il punto si mostra solo a mano. La zona raggruppa i punti («libreria», «pavimento»…).</p></div>
 </div>
 <div class="view" id="v-oggetti"></div>
+<div class="view" id="v-catalogo"><div>
+  <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><input id="catQ" placeholder="🔍 Cerca…" style="width:220px"><span id="catF" style="display:flex;gap:4px;flex-wrap:wrap"></span><span class="sp"></span><button class="ok" id="catNew">＋ Nuovo oggetto</button></div>
+  <div class="card" style="padding:4px 8px"><table class="hst" id="catT"></table></div>
+  <p class="muted">Il catalogo contiene tutti gli oggetti del gioco. Si salva in questo browser e lo usano anche i visori: se correggi un oggetto, cambia per tutti.</p></div>
+  <div class="card" id="catE" style="display:flex;flex-direction:column;gap:10px;align-self:start"></div></div>
 <div class="view" id="v-combat"><div><div class="h">Ordine di iniziativa e PF dei mostri</div><div class="card ini" id="ini2" style="flex-direction:column;align-items:stretch"></div>
   <p class="muted">Il resto del combattimento lo progettiamo più avanti.</p></div></div>
 <div class="view" id="v-dungeon"><div class="soonbox"><div class="h">Dungeon e collegamenti</div>
@@ -156,7 +165,7 @@ let room=null;
 
 /* ---------- Collegamento ---------- */
 function hsMap(){const m={};hsOf().forEach(h=>{const v=vis[h.id]||'none';m[h.id]=v==='all'?{pub:true}:v==='none'?{off:true}:{only:v.slice()}});return m}
-function publish(){if(room)room.presence({role:'master',scene,hs:hsMap()}).catch(()=>{})}
+function publish(){if(room)room.presence({role:'master',scene,hs:hsMap(),cat:catMap()}).catch(()=>{})}
 function setVis(id,v){if(Array.isArray(v)&&!v.length)v='none';vis[id]=v;publish();renderHs();renderPano();renderSceneTab()}
 function reveal(id,pl){const v=vis[id]||'none';if(v==='all')return;if(pl==='all'){setVis(id,'all');return}const a=v==='none'?[]:v.slice();if(!a.includes(pl))a.push(pl);setVis(id,a)}
 const seesIt=(h,pl)=>{const v=vis[h.id]||'none';return v==='all'||Array.isArray(v)&&v.includes(pl)};
@@ -307,13 +316,86 @@ $('#search').addEventListener('click',startSearch);
 
 /* ---------- Oggetti ---------- */
 function renderItems(){const box=$('#v-oggetti');box.textContent='';
-  PLAYERS.forEach(p=>{const S=st[p.id];const type=el('select',null,['oggetto','arma','armatura','scudo','accessorio','consumabile'].map(t=>el('option',{value:t},t))),eff=el('input',{placeholder:'Effetto: +1 CA, 1d8 taglienti, due mani…',maxlength:40,style:'flex:1'});
-    const name=el('input',{placeholder:'Nome dell\'oggetto',maxlength:60}),desc=el('textarea',{rows:2,placeholder:'Descrizione (la legge il giocatore)',maxlength:300});
+  PLAYERS.forEach(p=>{const S=st[p.id];const pick=el('select',{style:'flex:1'},CAT.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(o=>el('option',{value:o.name},o.name+' · '+o.t)));
     box.append(el('div',{cls:'card',id:'z-'+p.id},el('div',{cls:'nm'},el('span',{cls:'dot',style:'display:inline-block;margin-right:6px;background:'+p.color}),p.name+' ',el('span',{cls:'cls'},S.on?'collegato':'non collegato')),
-      el('div',{cls:'zl'},S.inv.map(n=>el('div',null,el('span',null,n,Object.values(S.eq).includes(n)?el('span',{cls:'muted'},' · equipaggiato'):null),el('button',{cls:'no',on:{click:()=>{if(send({take:{pl:p.id,name:n}})){S.inv=S.inv.filter(x=>x!==n);renderItems();toast('Tolto a '+p.name+': '+n)}}}},'Togli')))),
-      el('div',{cls:'give'},name,desc,el('div',{style:'display:flex;gap:6px;align-items:center;font-size:12px'},'Tipo',type,eff),el('div',{cls:'muted'},'Modello 3D: per ora quello generico; la scelta del modello arriva dopo.'),
-        el('button',{cls:'ok',on:{click:()=>{const n=name.value.trim();if(!n){toast('Dai un nome all\'oggetto');return}
-          if(send({give:{pl:p.id,name:n,desc:desc.value.trim(),t:type.value,eff:eff.value.trim()}})){S.inv.push(n);renderItems();toast('Dato a '+p.name+': '+n)}}}},'＋ Dai a '+p.name))))})}
+      el('div',{cls:'zl'},S.inv.map(n=>el('div',null,el('span',null,n,Object.values(S.eq).includes(n)?el('span',{cls:'muted'},' · equipaggiato'):null),el('button',{cls:'no',on:{click:()=>{if(send({take:{pl:p.id,name:n}})){const i=S.inv.indexOf(n);if(i>=0)S.inv.splice(i,1);renderItems();toast('Tolto a '+p.name+': '+n)}}}},'Togli')))),
+      el('div',{style:'display:flex;gap:6px;align-items:center'},pick,el('button',{cls:'ok',on:{click:()=>{giveFromCat(pick.value,p.id);renderItems()}}},'＋ Dai')),
+      el('div',{cls:'muted',style:'margin-top:4px'},'Per creare un oggetto nuovo usa la scheda Catalogo.')))})}
+
+/* ---------- Catalogo degli oggetti ---------- */
+const TYPES=['arma','armatura','scudo','accessorio','consumabile','oggetto'];
+const DMG_T=['taglienti','perforanti','contundenti','fuoco','freddo','fulmine','acido','veleno','necrotici','radiosi','psichici','forza','tuono'];
+const DICE_L=['1d4','1d6','1d8','1d10','1d12','2d4','2d6','2d8'];
+const CAT0=[
+ {name:'Spada lunga',t:'arma',dmg:'1d8',typ:'taglienti',vers:'1d10',desc:'Lama dritta, ben bilanciata. Danni 1d8 taglienti, 1d10 se la impugni a due mani.'},
+ {name:'Pugnale',t:'arma',dmg:'1d4',typ:'perforanti',fin:1,thrown:1,desc:'Lama corta e leggera che si può lanciare. Danni 1d4 perforanti.'},
+ {name:'Mazza',t:'arma',dmg:'1d6',typ:'contundenti',desc:'Testa di ferro su un manico di legno. Danni 1d6 contundenti.'},
+ {name:'Bastone di frassino',t:'arma',dmg:'1d6',typ:'contundenti',vers:'1d8',note:'focus arcano',desc:'Bastone ferrato con un cristallo azzurro in cima. Fa da focus arcano.'},
+ {name:'Bastone ritorto',t:'arma',dmg:'1d6',typ:'contundenti',vers:'1d8',note:'focus arcano',desc:'Legno contorto attorno a una gemma viola che pulsa piano.'},
+ {name:'Cotta di maglia',t:'armatura',base:16,dex:0,note:'pesante',desc:'Anelli di ferro intrecciati su un\'imbottitura. Armatura pesante: CA 16, svantaggio a Furtività.'},
+ {name:'Armatura di cuoio',t:'armatura',base:11,dex:9,note:'leggera',desc:'Corpetto e spallacci di cuoio indurito. Armatura leggera: CA 11 + Destrezza.'},
+ {name:'Scudo di quercia',t:'scudo',ac:2,desc:'Scudo rotondo di quercia cerchiato di ferro. +2 alla Classe Armatura.'},
+ {name:'Scudo con emblema',t:'scudo',ac:2,desc:'Scudo di legno e ferro con il simbolo della sua fede dipinto sopra. +2 alla Classe Armatura.'},
+ {name:'Simbolo sacro',t:'accessorio',note:'focus divino',desc:'Un amuleto d\'oro con il simbolo della sua fede. Fa da focus divino.'},
+ {name:'Pietra fortunata',t:'accessorio',note:'portafortuna',desc:'Un ciottolo levigato da stringere quando si è nervosi. Forse porta fortuna, forse no.'},
+ {name:'Pozione di cura',t:'consumabile',heal:'2d4+2',desc:'Un liquido rosso che luccica. Chi la beve recupera 2d4 + 2 punti ferita.'},
+ {name:'Torcia',t:'oggetto',hand:1,note:'luce 6 m',desc:'Brucia per un\'ora: luce intensa per 6 metri e fioca per altri 6.'},
+ {name:'Candela',t:'oggetto',hand:1,note:'luce 1,5 m',desc:'Per un\'ora fa luce intensa per 1,5 metri e fioca per altri 1,5.'},
+ {name:'Libro degli incantesimi',t:'oggetto',desc:'Pagine fitte di formule e appunti a margine, con un segnalibro di pelle.'},
+ {name:'Grimaldelli',t:'oggetto',desc:'Arnesi da scasso: grimaldelli, una lima sottile e uno specchietto.'},
+ {name:'Corda',t:'oggetto',desc:'Quindici metri di corda di canapa, robusta e un po\' ruvida.'},
+ {name:'Borsa di componenti',t:'oggetto',desc:'Borsa di cuoio piena di scomparti: polveri, piume, frammenti di pietra.'}];
+let CAT=(()=>{try{const c=JSON.parse(localStorage.getItem('rpvr-catalogo')||'null');if(Array.isArray(c)&&c.length)return c}catch(e){}return CAT0.map(o=>Object.assign({},o))})();
+let catSel=CAT[0]?CAT[0].name:null,catF='tutti',catQ='';
+const saveCat=()=>{try{localStorage.setItem('rpvr-catalogo',JSON.stringify(CAT))}catch(e){}};
+const catMap=()=>{const m={};CAT.forEach(o=>{const d=Object.assign({},o);delete d.name;m[o.name]=d});return m};
+const catGet=n=>CAT.find(o=>o.name===n);
+const owners=n=>PLAYERS.filter(p=>st[p.id].inv.includes(n)).map(p=>p.name);
+function effTxt(o){const sg=n=>(n>0?'+':'')+n;return[o.dmg?o.dmg+(o.mag?sg(o.mag):'')+' '+(o.typ||''):'',o.mag&&o.t==='arma'?sg(o.mag)+' per colpire':'',o.vers?'versatile '+o.vers:'',o.two?'due mani':'',o.fin?'accurata':'',o.thrown?'lancio':'',
+  o.t==='armatura'?'CA '+o.base+(o.dex===0?'':o.dex>=9?' + DES':' + DES (max '+o.dex+')'):'',o.t==='scudo'?'+'+(o.ac||2)+' CA':'',o.acB?sg(o.acB)+' CA':'',o.heal?'cura '+o.heal:'',o.hand?'in mano':'',o.note||''].filter(Boolean).join(' · ')}
+const TF=[['tutti','Tutti',()=>true],['armi','Armi',t=>t==='arma'],['prot','Protezioni',t=>t==='armatura'||t==='scudo'],['acc','Accessori',t=>t==='accessorio'],['cons','Consumabili',t=>t==='consumabile'],['ogg','Oggetti',t=>t==='oggetto']];
+function renderCatalog(){const F=$('#catF');F.textContent='';
+  TF.forEach(([k,l,f])=>F.append(el('button',{cls:catF===k?'on':'',on:{click:()=>{catF=k;renderCatalog()}}},l+' '+CAT.filter(o=>f(o.t)).length)));
+  const T=$('#catT');T.textContent='';T.append(el('tr',null,el('th',null,'Nome'),el('th',null,'Tipo'),el('th',null,'Effetto'),el('th',null,'Ce l\'ha')));
+  const f=TF.find(x=>x[0]===catF)[2],q=catQ.toLowerCase();
+  CAT.filter(o=>f(o.t)&&(!q||o.name.toLowerCase().includes(q))).sort((a,b)=>a.name.localeCompare(b.name)).forEach(o=>
+    T.append(el('tr',{cls:o.name===catSel?'sel':'',on:{click:()=>{catSel=o.name;renderCatalog()}}},el('td',null,o.name),el('td',null,el('span',{cls:'ty'},o.t)),el('td',{cls:'muted'},effTxt(o)),el('td',null,owners(o.name).join(', ')))));
+  renderCatEditor()}
+function renderCatEditor(){const E=$('#catE');E.textContent='';const o=catGet(catSel);if(!o){E.append(el('div',{cls:'muted'},'Scegli un oggetto dall\'elenco o creane uno nuovo.'));return}
+  const d=Object.assign({},o);
+  const inp=(k,attrs)=>{const i=el('input',Object.assign({value:d[k]==null?'':d[k]},attrs||{}));i.addEventListener('input',()=>{d[k]=attrs&&attrs.type==='number'?(i.value===''?undefined:parseInt(i.value)):i.value});return i};
+  const sel=(k,opts,blank)=>{const s=el('select',null,blank?el('option',{value:''},blank):null,opts.map(v=>el('option',{value:v},v)));s.value=d[k]||'';s.addEventListener('change',()=>{d[k]=s.value||undefined;if(k==='t')renderFields()});return s};
+  const chk=(k,l)=>{const c=el('input',{type:'checkbox'});c.checked=!!d[k];c.addEventListener('change',()=>d[k]=c.checked?1:undefined);return el('label',{style:'display:flex;gap:4px;align-items:center;font-size:13px;color:#e8dcc4'},c,l)};
+  const fl=(l,...x)=>el('div',{cls:'fl',style:'flex:1'},l,...x);
+  const box=el('div',{style:'display:flex;flex-direction:column;gap:8px'});
+  function renderFields(){box.textContent='';const t=d.t;
+    if(t==='arma'){box.append(el('div',{style:'display:flex;gap:8px'},fl('Dado dei danni',sel('dmg',DICE_L)),fl('Tipo di danno',sel('typ',DMG_T)),fl('Bonus magico',inp('mag',{type:'number',min:0,max:3,placeholder:'0'}))),
+      el('div',{style:'display:flex;gap:12px;flex-wrap:wrap'},chk('two','due mani'),chk('fin','accurata (usa DES)'),chk('thrown','da lancio')),fl('Versatile (dado a due mani)',sel('vers',DICE_L,'no')))}
+    else if(t==='armatura')box.append(el('div',{style:'display:flex;gap:8px'},fl('CA base',inp('base',{type:'number',min:10,max:20})),fl('Destrezza',(()=>{const s=el('select',null,el('option',{value:'9'},'tutta (leggera)'),el('option',{value:'2'},'max +2 (media)'),el('option',{value:'0'},'nessuna (pesante)'));s.value=String(d.dex==null?9:d.dex>=9?9:d.dex);s.addEventListener('change',()=>d.dex=+s.value);return s})()),fl('Bonus magico CA',inp('acB',{type:'number',min:0,max:3,placeholder:'0'}))));
+    else if(t==='scudo')box.append(el('div',{style:'display:flex;gap:8px'},fl('Bonus alla CA',inp('ac',{type:'number',min:1,max:5,placeholder:'2'})),fl('Bonus magico CA',inp('acB',{type:'number',min:0,max:3,placeholder:'0'}))));
+    else if(t==='accessorio')box.append(fl('Bonus alla CA',inp('acB',{type:'number',min:0,max:3,placeholder:'0'})));
+    else if(t==='consumabile')box.append(fl('Cura (es. 2d4+2)',inp('heal',{placeholder:'nessuna',maxlength:8})));
+    else box.append(chk('hand','si tiene in mano (torcia, lanterna…)'))}
+  renderFields();
+  const nm=inp('name',{maxlength:60}),ds=el('textarea',{rows:3,maxlength:400},d.desc||'');ds.addEventListener('input',()=>d.desc=ds.value);
+  const to=el('select',null,PLAYERS.map(p=>el('option',{value:p.id},p.name)));
+  const own=owners(o.name);
+  E.append(el('div',{cls:'h'},o.name),fl('Nome',nm),el('div',{style:'display:flex;gap:8px'},fl('Tipo',sel('t',TYPES)),fl('Note (solo da leggere)',inp('note',{maxlength:60}))),box,
+    fl('Descrizione (la legge il giocatore)',ds),fl('Modello 3D',el('select',{disabled:''},el('option',null,'automatico (dal nome)'))),
+    el('div',{style:'display:flex;gap:6px;flex-wrap:wrap;align-items:center'},
+      el('button',{cls:'ok',on:{click:()=>{const n=String(d.name||'').trim().slice(0,60);if(!n){toast('Serve un nome');return}
+        if(n!==o.name&&catGet(n)){toast('Esiste già un oggetto con questo nome');return}if(n!==o.name&&own.length){toast('È nello zaino di '+own.join(', ')+': il nome non si può cambiare');return}
+        if(d.t==='consumabile'&&d.heal&&!/^\d{1,2}d(4|6|8|10|12|20)([+-]\d{1,2})?$/.test(d.heal)){toast('Cura: scrivi dadi come 2d4+2');return}
+        const keep={name:n,t:d.t};['dmg','typ','vers','mag','two','fin','thrown','base','dex','ac','acB','heal','hand','note','desc'].forEach(k=>{if(d[k]!==undefined&&d[k]!==''&&!(typeof d[k]==='number'&&isNaN(d[k])))keep[k]=d[k]});
+        if(keep.t==='arma'&&!keep.dmg){keep.dmg='1d6';keep.typ=keep.typ||'contundenti'}if(keep.t==='armatura'&&!keep.base)keep.base=11;
+        CAT[CAT.indexOf(o)]=keep;catSel=n;saveCat();publish();renderCatalog();toast('Salvato: vale anche per i visori')}}},'💾 Salva'),
+      el('button',{on:{click:()=>{let n=o.name+' (copia)',i=2;while(catGet(n))n=o.name+' (copia '+(i++)+')';CAT.push(Object.assign({},o,{name:n}));catSel=n;saveCat();publish();renderCatalog()}}},'⧉ Duplica'),
+      el('button',{cls:'no',disabled:own.length?'':null,title:own.length?'È nello zaino di '+own.join(', '):'',on:{click:()=>{CAT=CAT.filter(x=>x!==o);catSel=CAT[0]&&CAT[0].name;saveCat();publish();renderCatalog()}}},'🗑 Elimina'),
+      el('span',{cls:'sp'}),'Dai a',to,el('button',{on:{click:()=>giveFromCat(o.name,to.value)}},'🎒 Dai')))}
+function giveFromCat(n,pl){const o=catGet(n);if(!o)return;const d=Object.assign({},o);delete d.name;
+  if(send({give:{pl,name:n,desc:o.desc||'',def:d}})){st[pl].inv.push(n);toast('Dato a '+PL(pl).name+': '+n);renderCatalog();if($('#v-oggetti').classList.contains('on'))renderItems()}}
+$('#catQ').addEventListener('input',e=>{catQ=e.target.value;renderCatalog()});
+$('#catNew').addEventListener('click',()=>{let n='Nuovo oggetto',i=2;while(catGet(n))n='Nuovo oggetto '+(i++);CAT.push({name:n,t:'oggetto'});catSel=n;catF='tutti';renderCatalog();$('#catE input').focus()});
 
 /* ---------- Iniziativa ---------- */
 function renderIni(){const order=ini.slice().sort((a,b)=>b.init-a.init);if(turn>=order.length)turn=0;
@@ -329,7 +411,7 @@ function renderIni(){const order=ini.slice().sort((a,b)=>b.init-a.init);if(turn>
   const b2=$('#ini2');b2.textContent='';b2.append(mk(true),add,next.cloneNode(true));b2.lastChild.addEventListener('click',()=>{turn=(turn+1)%Math.max(1,ini.length);renderIni()})}
 
 /* ---------- Schede in alto ---------- */
-function showView(v){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));if(v==='oggetti')renderItems()}
+function showView(v){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));if(v==='oggetti')renderItems();if(v==='catalogo')renderCatalog()}
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>showView(t.dataset.v)));
 $('#sceneSel').addEventListener('change',e=>{scene=e.target.value;publish();renderPano();renderAllHs()});
 
