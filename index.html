@@ -441,7 +441,7 @@ const ITEM_DB={'Spada lunga':{t:'arma',dmg:'1d8',typ:'taglienti',note:'versatile
   'Bastone ritorto':{t:'arma',dmg:'1d6',typ:'contundenti',note:'versatile 1d8 · focus arcano'},
   'Scudo di quercia':{t:'scudo',ac:2},'Scudo con emblema':{t:'scudo',ac:2,note:'porta il simbolo della sua fede'},
   'Cotta di maglia':{t:'armatura',base:16,dex:0,kind:'pesante'},'Armatura di cuoio':{t:'armatura',base:11,dex:9,kind:'leggera'},
-  'Simbolo sacro':{t:'accessorio',note:'focus divino'},'Pietra fortunata':{t:'accessorio',note:'portafortuna'},'Pozione di cura':{t:'consumabile'}};
+  'Torcia':{t:'oggetto',hand:1,note:'luce 6 m + 6 m fioca'},'Candela':{t:'oggetto',hand:1,note:'luce 1,5 m'},'Simbolo sacro':{t:'accessorio',note:'focus divino'},'Pietra fortunata':{t:'accessorio',note:'portafortuna'},'Pozione di cura':{t:'consumabile'}};
 const TYPES=['arma','armatura','scudo','accessorio','consumabile','oggetto'];
 const EQ0={aldric:{main:'Spada lunga',off:'Scudo di quercia',armor:'Cotta di maglia'},elara:{main:'Bastone di frassino'},brann:{main:'Pugnale',armor:'Armatura di cuoio'},
   sira:{main:'Mazza',off:'Scudo con emblema',armor:'Cotta di maglia',acc:'Simbolo sacro'},nyx:{main:'Bastone ritorto',acc:'Pietra fortunata'}};
@@ -450,10 +450,10 @@ PLAYERS.forEach(p=>{p.eq0=EQ0[p.id]||{};Object.values(p.eq0).forEach(n=>{if(!p.i
 function itemInfo(it){const o=Object.assign({t:'oggetto'},ITEM_DB[it.name]||{});const m=it.meta;
   if(m&&typeof m==='object'){if(TYPES.includes(m.t))o.t=m.t;const e=String(m.eff||'');let r;
     if((r=e.match(/([+-]\d+)\s*CA/i)))o.acB=+r[1];if((r=e.match(/\bCA\s*(\d+)/i))&&o.t==='armatura')o.base=+r[1];
-    if((r=e.match(/(\d+d\d+)\s*([a-zà-ù]+)?/i))){o.dmg=r[1];if(r[2])o.typ=r[2]}if(/due mani/i.test(e))o.two=1;if(/accurat|finesse/i.test(e))o.fin=1;if(e)o.note=e}
+    if((r=e.match(/(\d+d\d+)\s*([a-zà-ù]+)?/i))){o.dmg=r[1];if(r[2])o.typ=r[2]}if(/due mani/i.test(e))o.two=1;if(/accurat|finesse/i.test(e))o.fin=1;if(/in mano|impugn/i.test(e))o.hand=1;if(e)o.note=e}
   if(o.t==='armatura'&&o.base==null){o.base=11;o.dex=9}return o}
 const SLOTS=[['main','Mano principale'],['off','Mano secondaria'],['armor','Armatura'],['acc','Accessorio']];
-const fitsSlot=(i,k)=>k==='main'?i.t==='arma':k==='off'?(i.t==='scudo'||i.t==='arma'&&!i.two):k==='armor'?i.t==='armatura':i.t==='accessorio';
+const fitsSlot=(i,k)=>k==='main'?(i.t==='arma'||!!i.hand):k==='off'?(i.t==='scudo'||i.t==='arma'&&!i.two||!!i.hand):k==='armor'?i.t==='armatura':i.t==='accessorio';
 const signed=n=>n?(n>0?'+':'−')+Math.abs(n):'';
 
 /* ================= Stato di gioco ================= */
@@ -474,7 +474,7 @@ function equip(k,name){const E=S().eq;
     if(k==='main'&&i.two)E.off=null;if(k==='off'){const m=eqInfo('main');if(m&&m.two)E.main=null}}
   E[k]=name||null;refreshEq();notify(name?'Equipaggiato: '+name:'Tolto: '+SLOTS.find(x=>x[0]===k)[1].toLowerCase())}
 function dropEq(name){const E=S().eq;if(findItem(name))return;let ch=0;for(const q in E)if(E[q]===name){E[q]=null;ch=1}if(ch)refreshEq()}
-const slotFor=i=>i.t==='arma'?'main':i.t==='scudo'?'off':i.t==='armatura'?'armor':i.t==='accessorio'?'acc':null;
+const slotFor=i=>i.hand?(S().eq.off?'main':'off'):i.t==='arma'?'main':i.t==='scudo'?'off':i.t==='armatura'?'armor':i.t==='accessorio'?'acc':null;
 const isEq=n=>Object.values(S().eq).includes(n);
 
 /* ---------- 1. Menù a raggiera su un oggetto ---------- */
