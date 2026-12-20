@@ -68,10 +68,10 @@ input[type=file]{font-size:16px;margin:4px 0 10px;max-width:100%;color:var(--sof
     <ul class="how">
       <li>Fissa un punto luminoso e scegli tra Esamina, Prendi e Segnala al master.</li>
       <li>Sotto lo sguardo c'è sempre la barra con punti ferita, CA, slot e risorse della classe.</li>
-      <li>Ai bordi, a destra le impostazioni e a sinistra il gruppo.</li>
+      <li>In alto a sinistra vedi i compagni con i loro punti ferita; a sinistra, ai bordi, il gruppo. Le impostazioni si aprono con il tasto destra.</li>
       <li>Con il telecomando (o le frecce e Invio della tastiera): sinistra apre il tuo menu (scheda, zaino, indizi, magia), destra le impostazioni. Nel menu sinistra e destra cambiano scheda, su e giù scorrono, su dalla prima riga esce, il centrale sceglie. Menu e impostazioni compaiono sempre davanti: se c'è una finestra aperta (un messaggio del master, un indizio) resta lì sotto, e si chiude solo con i suoi pulsanti.</li>
       <li>Senza menu: il centrale agisce su ciò che guardi (un oggetto o un compagno), due volte di fila chiede la parola al master, tenuto premuto ricentra. Su mostra o nasconde l'interfaccia, giù mostra al gruppo l'ultimo oggetto preso. Sullo schermo giri la vista con W A S D.</li>
-      <li>Dalle impostazioni puoi mettere l'interfaccia «a comparsa»: barra, cerchi e pannelli spariscono e resta solo l'ambiente. Messaggi del master, prove e indizi compaiono comunque; impostazioni e gruppo tornano quando guardi ai lati. Su tastiera, il tasto H.</li>
+      <li>Dalle impostazioni puoi mettere l'interfaccia «a comparsa»: barra, cerchi e pannelli spariscono e resta solo l'ambiente. Messaggi del master, prove e indizi compaiono comunque; il gruppo torna quando guardi a sinistra. Su tastiera, il tasto H.</li>
       <li>La prima volta nel cardboard ti chiede di calibrare il visore: si rifà dalle impostazioni.</li>
     </ul>
     <fieldset><legend>Chi sei?</legend><div class="who" id="who"></div></fieldset>
@@ -474,6 +474,24 @@ function drawHud(){const P=me,L=S();const k=JSON.stringify([P.id,L]);if(k===hudK
   (P.slots||[]).forEach((m,i)=>pips((i+1)+'°',L.slots[i],m,'#8fb8ff'));
   (P.res||[]).forEach((r,i)=>{if(r[1])pips(r[0],L.res[i],r[1],'#f0c060');else{c.fillStyle='#c9b896';c.fillText(r[0],xx,y2);xx+=c.measureText(r[0]).width+40}});
   done(hud)}
+
+/* ---------- Gruppo in alto a sinistra: gli altri giocatori e i loro punti ferita ---------- */
+const party=card(.82,.56,640);party.material.opacity=.88;let partyKey='';
+function partyRows(){const real=new Map([...realPeers.values()].map(r=>[r.pl,r]));
+  return PLAYERS.filter(p=>p.id!==me.id&&(real.has(p.id)||simOn)).map(p=>{const r=real.get(p.id),st=r&&r.st,l=live[p.id];
+    return{p,hp:st?st.hp:l?l.hp:p.hp,tmp:st?st.tmp:l?l.tmp||0:0}})}
+function drawParty(rows){const k=JSON.stringify(rows.map(r=>[r.p.id,r.hp,r.tmp]));if(k===partyKey)return;partyKey=k;
+  const{c,pw,ph}=party.userData;c.clearRect(0,0,pw,ph);rr(c,4,4,pw-8,ph-8,26);c.fillStyle='rgba(18,11,7,.72)';c.fill();
+  const rh=(ph-24)/4;c.textBaseline='middle';
+  rows.forEach((r,i)=>{const y=12+i*rh+rh/2,P=r.p,f=Math.max(0,Math.min(1,r.hp/P.hp));
+    c.fillStyle=P.color;c.beginPath();c.arc(30,y,11,0,7);c.fill();
+    c.textAlign='left';c.fillStyle='#fbf1dc';fitLine(c,P.name,50,y-1,170,40,`700 #px ${FB}`);
+    const bx=230,bw=pw-bx-24,bh=36;rr(c,bx,y-bh/2,bw,bh,18);c.fillStyle='#3a1a14';c.fill();
+    if(r.hp>0){rr(c,bx,y-bh/2,Math.max(bh,bw*f),bh,18);c.fillStyle=f>.5?'#4fae4a':f>.25?'#d89a28':'#d8433a';c.fill()}
+    c.textAlign='center';c.fillStyle='#fff';fitLine(c,r.hp>0?r.hp+'/'+P.hp+(r.tmp?' +'+r.tmp:''):'a terra',bx+bw/2,y+1,bw-20,28,`700 #px ${FB}`)});
+  done(party)}
+function updateParty(dt,show){const rows=show?partyRows():[];party.visible=rows.length>0;if(!party.visible)return;drawParty(rows);
+  const[y,p]=ypOf(fwd());const want=dirOf(y-27,Math.min(60,p+15)).multiplyScalar(2.3);party.position.lerp(want,1-Math.exp(-dt*5));party.lookAt(0,0,0)}
 
 /* ---------- Dado d20 in 3D ---------- */
 const die=new THREE.Mesh(new THREE.IcosahedronGeometry(.15,0),new THREE.MeshStandardMaterial({color:0x8a1616,roughness:.35,metalness:.2,flatShading:true,emissive:0x2a0505,depthTest:false,fog:false}));
@@ -923,7 +941,7 @@ if(window.claude&&typeof window.claude.use==='function'){
     r.onPeers(ch=>{
       realPeers=new Map();
       ch.peers.forEach(p=>{const s=p.presence||{};if(p.sameTab||p.kind!=='viewer')return;
-        if(typeof s.pl==='string'&&PLAYERS.some(x=>x.id===s.pl)&&Number.isFinite(s.yaw)&&Number.isFinite(s.pitch)){realPeers.set(p.peer,{pl:s.pl,yaw:s.yaw,pitch:s.pitch,show:typeof s.show==='string'?s.show.slice(0,60):null,showTo:typeof s.showTo==='string'?s.showTo:null});
+        if(typeof s.pl==='string'&&PLAYERS.some(x=>x.id===s.pl)&&Number.isFinite(s.yaw)&&Number.isFinite(s.pitch)){realPeers.set(p.peer,{pl:s.pl,yaw:s.yaw,pitch:s.pitch,show:typeof s.show==='string'?s.show.slice(0,60):null,showTo:typeof s.showTo==='string'?s.showTo:null,st:s.st&&Number.isFinite(s.st.hp)?{hp:Math.max(0,s.st.hp|0),tmp:Number.isFinite(s.st.tmp)?Math.max(0,s.st.tmp|0):0}:null});
           const ev=s.evt;if(ev&&typeof ev==='object'&&ev.to===me.id&&typeof ev.id==='string'&&!seenEvt.has(ev.id)){seenEvt.add(ev.id);handleEvt(ev)}}});
       const n=realPeers.size;if(n)$('#peersNote').textContent=`Collegati adesso: ${n} ${n===1?'altra persona':'altre persone'}. I loro sguardi sostituiscono i compagni simulati.`;
     },()=>{});
@@ -1092,7 +1110,7 @@ who.innerHTML=PLAYERS.map(p=>`<button type="button" data-id="${p.id}" style="--c
 who.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me=PLAYERS.find(p=>p.id===b.dataset.id);who.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 $('#sim').addEventListener('change',e=>{simOn=e.target.checked;drawButton(sbSim)});
 function setMusic(on){musicOn=on;try{localStorage.setItem('rpvr-music',on?'1':'0')}catch(e){}$('#music').checked=on;drawButton(sbMusic);if(on&&state==='play')startMusic();else stopMusic()}
-function setUi(on){uiOn=on;try{localStorage.setItem('rpvr-ui',on?'1':'0')}catch(e){}drawButton(sbUi);notify(on?'Interfaccia sempre visibile':'Interfaccia a comparsa: guarda ai lati per impostazioni e gruppo')}
+function setUi(on){uiOn=on;try{localStorage.setItem('rpvr-ui',on?'1':'0')}catch(e){}drawButton(sbUi);notify(on?'Interfaccia sempre visibile':'Interfaccia a comparsa: guarda a sinistra per il gruppo')}
 $('#music').checked=musicOn;$('#music').addEventListener('change',e=>setMusic(e.target.checked));
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 $('#sensorNote').textContent=inFrame?'Dentro la pagina di Claude il giroscopio è bloccato: qui ti guardi intorno trascinando. Per il cardboard usa la pagina pubblicata su GitHub Pages.':'';
@@ -1168,7 +1186,7 @@ function frame(now){
   SCENE.hotspots.forEach((h,i)=>{const hv=hover&&h.sprite===hover.obj;if(!hv){const s=.42*(1+Math.sin(t*2.4+i)*.08);h.sprite.scale.set(s,s,1)}const o=uiOn||hv?1:(h.dir.angleTo(_fw)<.26?.55:0);h.sprite.material.opacity+=(o-h.sprite.material.opacity)*Math.min(1,dt*6)});
   const showEdges=state==='play'&&!downOpen&&!calibOn&&!bookOn;
   updateRoll(dt);updatePend(now,dt);
-  hud.visible=uiOn&&state==='play'&&!downOpen&&!lpOn&&!calibOn&&!bookOn&&!detailHs&&!scrollOn;if(hud.visible){drawHud();const[y,p]=ypOf(fwd());const want=dirOf(y,Math.max(-60,p-27)).multiplyScalar(2.3);hud.position.lerp(want,1-Math.exp(-dt*5));hud.lookAt(0,0,0)}const fy=ypOf(fwd())[0],sV=showEdges&&(uiOn||setPinned||Math.abs(fy-98)<32),gV=showEdges&&(uiOn||Math.abs(fy+98)<32);setP.visible=sV;grpP.visible=gV;setBtns.forEach(b=>b.visible=sV);
+  hud.visible=uiOn&&state==='play'&&!downOpen&&!lpOn&&!calibOn&&!bookOn&&!detailHs&&!scrollOn;updateParty(dt,hud.visible);if(hud.visible){drawHud();const[y,p]=ypOf(fwd());const want=dirOf(y,Math.max(-60,p-27)).multiplyScalar(2.3);hud.position.lerp(want,1-Math.exp(-dt*5));hud.lookAt(0,0,0)}const fy=ypOf(fwd())[0],sV=showEdges&&setPinned,gV=showEdges&&(uiOn||Math.abs(fy+98)<32);setP.visible=sV;grpP.visible=gV;setBtns.forEach(b=>b.visible=sV);
   if(state==='play'){pollPad();updateGaze(dt);syncFocus();if(Math.floor(now/1000)!==Math.floor((now-dt*1000)/1000))drawGroup()}
   if(note3.visible){if(now>noteUntil)note3.visible=false;else{const[y,p]=ypOf(fwd());const want=dirOf(y,Math.min(70,p+(downOpen?41:19))).multiplyScalar(2.3);note3.position.lerp(want,1-Math.exp(-dt*6));note3.lookAt(0,0,0)}}
   updateMarkers(dt,now);
