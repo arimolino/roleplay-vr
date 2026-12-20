@@ -69,7 +69,7 @@ input[type=file]{font-size:16px;margin:4px 0 10px;max-width:100%;color:var(--sof
       <li>Fissa un punto luminoso e scegli tra Esamina, Prendi e Segnala al master.</li>
       <li>Sotto lo sguardo c'è sempre la barra con punti ferita, CA, slot e risorse della classe.</li>
       <li>Ai bordi, a destra le impostazioni e a sinistra il gruppo.</li>
-      <li>Con il telecomando (o le frecce e Invio della tastiera): sinistra apre il tuo menu (scheda, zaino, indizi, magia), destra le impostazioni. Nel menu sinistra e destra cambiano scheda, su e giù scorrono, su dalla prima riga esce, il centrale sceglie.</li>
+      <li>Con il telecomando (o le frecce e Invio della tastiera): sinistra apre il tuo menu (scheda, zaino, indizi, magia), destra le impostazioni. Nel menu sinistra e destra cambiano scheda, su e giù scorrono, su dalla prima riga esce, il centrale sceglie. Menu e impostazioni compaiono sempre davanti: se c'è una finestra aperta (un messaggio del master, un indizio) resta lì sotto, e si chiude solo con i suoi pulsanti.</li>
       <li>Senza menu: il centrale agisce su ciò che guardi (un oggetto o un compagno), due volte di fila chiede la parola al master, tenuto premuto ricentra. Su mostra o nasconde l'interfaccia, giù mostra al gruppo l'ultimo oggetto preso. Sullo schermo giri la vista con W A S D.</li>
       <li>Dalle impostazioni puoi mettere l'interfaccia «a comparsa»: barra, cerchi e pannelli spariscono e resta solo l'ambiente. Messaggi del master, prove e indizi compaiono comunque; impostazioni e gruppo tornano quando guardi ai lati. Su tastiera, il tasto H.</li>
       <li>La prima volta nel cardboard ti chiede di calibrare il visore: si rifà dalle impostazioni.</li>
@@ -421,7 +421,7 @@ function wrapLines(c,text,maxW){const out=[];String(text).split('\n').forEach(pa
 // testo che si restringe solo se non entra, con interlinea ampia
 function block(c,text,x,y,maxW,maxH,size,weight,color,italic){let f=size,ls;for(;;){c.font=`${italic?'italic ':''}${weight} ${f}px ${FB}`;ls=wrapLines(c,text,maxW);if(ls.length*f*1.28<=maxH||f<size*.6)break;f*=.93}c.fillStyle=color;c.textBaseline='alphabetic';c.textAlign='left';ls.forEach((l,i)=>c.fillText(l,x,y+f*.95+i*f*1.28));return y+ls.length*f*1.28}
 function fitLine(c,text,x,y,maxW,size,font){let f=size;do{c.font=font.replace('#',f);f*=.95}while(c.measureText(text).width>maxW&&f>12);c.fillText(text,x,y)}
-function panelBg(m,priv){const{c,pw,ph}=m.userData;c.clearRect(0,0,pw,ph);rr(c,6,6,pw-12,ph-12,36);c.fillStyle='rgba(22,14,9,.95)';c.fill();c.lineWidth=6;c.strokeStyle=priv?'#a77bf0':'#a07a35';c.stroke()}
+function panelBg(m,priv){const{c,pw,ph}=m.userData;c.clearRect(0,0,pw,ph);rr(c,6,6,pw-12,ph-12,36);c.fillStyle=m.renderOrder>=40?'rgb(22,14,9)':'rgba(22,14,9,.95)';c.fill();c.lineWidth=6;c.strokeStyle=priv?'#a77bf0':'#a07a35';c.stroke()}
 const done=m=>{m.userData.t.needsUpdate=true};
 function button(wm,hm,label,act,style){const b=card(wm,hm,Math.round(512*wm/.62));b.userData.label=label;b.userData.style=style||'plain';b.userData.act=act;b.renderOrder=21;drawButton(b);return b}
 function drawButton(b,hot){const{c,pw,ph,label,style}=b.userData;c.clearRect(0,0,pw,ph);rr(c,5,5,pw-10,ph-10,(ph-10)/2);
@@ -532,8 +532,12 @@ const detailBtns=()=>[dbHint,dbCheck,dbClose].filter(b=>b.visible);
 // Si apre davanti allo sguardo e resta lì. Sinistra/destra cambiano scheda, giù scende di una riga,
 // su risale e dalla prima riga esce, il centrale apre o attiva la riga.
 const down=card(2.3,1.5,1300);let downOpen=false,downTab=0,pmRow=0;
+// menu e impostazioni stanno davanti a ogni altro pannello: più vicini e disegnati per ultimi
+const PM_D=2.1,PMK=PM_D/2.4,SET_D=2.1,SETK=SET_D/2.6;
+down.scale.setScalar(PMK);down.renderOrder=40;
 const tabs=['Scheda','Zaino','Indizi','Magia'].map((n,i)=>button(.6,.22,n,()=>{downTab=i;pmRow=0;pmWin=0;pmSec=-1;pmText=null;drawDown()}));
 const nTabs=()=>me.book?4:3;
+tabs.forEach(b=>{b.renderOrder=41;b.scale.setScalar(PMK)});
 const PM_VIS=5,rowObjs=[...Array(PM_VIS)].map(()=>new THREE.Object3D());
 let pmWin=0,pmRowsCache=[],pmVis=PM_VIS,pmGeo={y:176,rh:150};
 // Scheda del personaggio: una riga per sezione, il centrale apre la pagina della sezione
@@ -610,15 +614,15 @@ function drawDown(){const m=down,{c,pw,ph}=m.userData;panelBg(m);const s=TS(),P=
   done(m);placePreview(withPrev&&rows[pmRow]?rows[pmRow].item:null)}
 let setPinned=false;
 function setDown(open){downOpen=open;down.visible=open;tabs.forEach((b,i)=>b.visible=open&&i<nTabs());
-  if(open){if(downTab>=nTabs())downTab=0;const[y,p]=ypOf(fwd());placeAt(down,y,Math.max(-14,Math.min(14,p)),2.4);const n=nTabs();
-    tabs.forEach((b,i)=>placeRel(b,down,(i-(n-1)/2)*.66,.86));if(radial)closeRadial();if(setPinned)unpinSettings();tag.visible=false;drawDown()}
+  if(open){if(downTab>=nTabs())downTab=0;const[y,p]=ypOf(fwd());placeAt(down,y,Math.max(-14,Math.min(14,p)),PM_D);const n=nTabs();
+    tabs.forEach((b,i)=>placeRel(b,down,(i-(n-1)/2)*.66*PMK,.86*PMK));if(setPinned)unpinSettings();tag.visible=false;drawDown()}
   else placePreview(null)}
 // il menu segue lo sguardo, con un po' di ritardo
 const _pmB=new THREE.Object3D();
-function pmFollow(dt){if(!downOpen)return;const[y,p]=ypOf(fwd());_pmB.position.copy(dirOf(y,Math.max(-14,Math.min(14,p)))).multiplyScalar(2.4);_pmB.lookAt(0,0,0);
+function pmFollow(dt){if(!downOpen)return;const[y,p]=ypOf(fwd());_pmB.position.copy(dirOf(y,Math.max(-14,Math.min(14,p)))).multiplyScalar(PM_D);_pmB.lookAt(0,0,0);
   const k=1-Math.exp(-dt*4);down.position.lerp(_pmB.position,k);down.quaternion.slerp(_pmB.quaternion,k);
-  const n=nTabs();tabs.forEach((b,i)=>b.visible&&placeRel(b,down,(i-(n-1)/2)*.66,.86));
-  if(preview.obj){placeRel(preview.obj,down,.68,-.12);preview.obj.position.addScaledVector(new V3(0,0,1).applyQuaternion(down.quaternion),.25);preview.obj.rotation.set(0,0,0);preview.obj.quaternion.copy(down.quaternion);preview.obj.rotateY(performance.now()/1400)}}
+  const n=nTabs();tabs.forEach((b,i)=>b.visible&&placeRel(b,down,(i-(n-1)/2)*.66*PMK,.86*PMK));
+  if(preview.obj){placeRel(preview.obj,down,.68*PMK,-.12*PMK);preview.obj.position.addScaledVector(new V3(0,0,1).applyQuaternion(down.quaternion),.22);preview.obj.rotation.set(0,0,0);preview.obj.quaternion.copy(down.quaternion);preview.obj.rotateY(performance.now()/1400)}}
 function pmMove(k){const n=nTabs(),rows=pmRowsCache;
   if(pmText){if(k!=='down'){pmText=null;drawDown()}return}
   if(downTab===0&&pmSec>=0&&(k==='left'||k==='right'||(k==='up'&&pmRow<=0))){pmRow=pmSecRow;pmSec=-1;pmWin=0;drawDown();return}
@@ -677,14 +681,14 @@ function itemMesh(name){const n=String(name).toLowerCase(),g=new THREE.Group();
 const preview={obj:null,name:''};
 function placePreview(it){const name=it?it.name:'';if(name===preview.name&&(!it||preview.obj))return;
   if(preview.obj){scene.remove(preview.obj);preview.obj=null}preview.name=name;if(!it)return;
-  const o=itemMesh(name);o.scale.setScalar(1.6);scene.add(o);preview.obj=o;
+  const o=itemMesh(name);o.scale.setScalar(1.6*PMK);o.traverse(x=>x.renderOrder=45);scene.add(o);preview.obj=o;
   const b=new THREE.Object3D();b.position.copy(down.position);b.quaternion.copy(down.quaternion);
-  placeRel(o,b,.68,-.12);o.position.addScaledVector(new V3(0,0,1).applyQuaternion(down.quaternion),.25)}
+  placeRel(o,b,.68*PMK,-.12*PMK);o.position.addScaledVector(new V3(0,0,1).applyQuaternion(down.quaternion),.22)}
 // oggetto mostrato al gruppo: fluttua davanti a te; i compagni lo vedono in mano al tuo personaggio
 let showing=null,showObj=null;
 let showTo=null;
 function setShowing(it,to){if(showObj){scene.remove(showObj);showObj=null}showing=it?it.name:null;showTo=it&&to?to.id:null;lastSent=[999,999];
-  if(it){showObj=itemMesh(it.name);showObj.scale.setScalar(1.0);scene.add(showObj);notify((to?'Mostri a '+to.name+': ':'Mostri a tutti: ')+it.name)}}
+  if(it){showObj=itemMesh(it.name);showObj.scale.setScalar(2.2);showObj.traverse(x=>x.renderOrder=15);scene.add(showObj);notify((to?'Mostri a '+to.name+': ':'Mostri a tutti: ')+it.name)}}
 function lastItem(){const I=inv();return I.find(x=>x.name===lastTaken)||I[I.length-1]}
 let lastTaken=null;
 
@@ -772,7 +776,8 @@ const sbMusic=button(1.06,.24,()=>'Musica: '+(musicOn?'sì':'no'),()=>{setMusic(
 const sbUi=button(1.06,.24,()=>'Interfaccia: '+(uiOn?'sempre':'a comparsa'),()=>setUi(!uiOn));
 const sbRest=button(1.06,.24,'Riposo lungo',()=>{delete live[me.id];hudKey='';notify('Riposo lungo: punti ferita, slot e risorse ripristinati')});
 const setBtns=[sbCenter,sbCal,sbText,sbUi,sbSim,sbMusic,sbRest,sbExit,sbClose];
-const layoutSet=()=>setBtns.forEach((b,i)=>placeRel(b,setP,0,.98-i*.262));layoutSet();
+setP.renderOrder=40;setBtns.forEach(b=>b.renderOrder=41);
+const layoutSet=()=>{const k=setPinned?SETK:1;setP.scale.setScalar(k);setBtns.forEach((b,i)=>{b.scale.setScalar(k);placeRel(b,setP,0,(.98-i*.262)*k)})};layoutSet();
 function drawEdges(){let m=setP,u=m.userData;panelBg(m);u.c.fillStyle='#f0c060';u.c.textAlign='center';u.c.textBaseline='alphabetic';fitLine(u.c,'Impostazioni',u.pw/2,90,u.pw-80,58,`700 #px ${FT}`);done(m);setBtns.forEach(b=>drawButton(b));drawGroup()}
 let grpKey='';
 function drawGroup(){const rows=PLAYERS.map(p=>[p,p.id===me.id?'tu':[...realPeers.values()].some(r=>r.pl===p.id)?'collegato':simOn?'simulato':'assente']);const k=rows.map(r=>r[1]).join()+me.id+ts;if(k===grpKey)return;grpKey=k;
@@ -985,6 +990,8 @@ addEventListener('keyup',e=>{if(state==='menu'||!(e.key==='Enter'||e.key===' ')|
 const ray=new THREE.Raycaster();
 function buttonsActive(){
   if(calibOn)return calBtns;
+  if(downOpen)return vr?[]:tabs;
+  if(setPinned)return setBtns;
   if(bookOn)return bkBtns;
   if(lpOn)return lpVisible();
   if(downOpen)return vr?[]:tabs;
@@ -1010,8 +1017,9 @@ function fire$(t){unhover();locked=t.obj;dwell=0;t.act()}
 function updateGaze(dt){
   const f=fwd(),[gy,gp]=ypOf(f);
   // la raggiera si chiude se lo sguardo si allontana
-  if(radial){if(radial.hs.dir.angleTo(f)/D2R>24){radial.away+=dt;if(radial.away>.6)closeRadial()}else radial.away=0}
-  if(scrollOn){if(scroll.userData.dir.angleTo(f)/D2R>38){scrollAway+=dt;if(scrollAway>1.4)closeScroll()}else scrollAway=0}
+  const busy=downOpen||setPinned;
+  if(radial&&!busy){if(radial.hs.dir.angleTo(f)/D2R>24){radial.away+=dt;if(radial.away>.6)closeRadial()}else radial.away=0}
+  if(scrollOn&&!busy){if(scroll.userData.dir.angleTo(f)/D2R>38){scrollAway+=dt;if(scrollAway>1.4)closeScroll()}else scrollAway=0}
   let best=pick(f);
   if(locked&&(!best||best.obj!==locked))locked=null;
   if(best&&best.obj===locked)best=null;
@@ -1029,14 +1037,14 @@ let remoteOn=false,focusBtn=null,padPrev={};
 function refresh(b){drawButton(b,(hover&&hover.obj===b)||b===focusBtn)}
 function setFocus(b){const o=focusBtn;focusBtn=b;if(o&&o!==b)refresh(o);if(b)refresh(b)}
 function overlayList(){
-  if(calibOn)return calBtns;if(bookOn)return bkBtns;if(lpOn)return lpVisible();if(scrollOn)return[okBtn];
+  if(calibOn)return calBtns;if(setPinned)return setBtns;if(bookOn)return bkBtns;if(lpOn)return lpVisible();if(scrollOn)return[okBtn];
   if(detailHs)return detailBtns();
   if(radial)return[rbExam,rbTake,rbFlag].filter(b=>b.visible);
   if(setPinned)return setBtns;return null}
 function syncFocus(){if(!remoteOn)return;const L=overlayList();
   if(!L||downOpen){if(focusBtn)setFocus(null);return}
   if(!L.includes(focusBtn))setFocus(L[0]);else if(!focusBtn.userData.hot)refresh(focusBtn)}
-function pinSettings(){closeRadial();setPinned=true;const[y]=ypOf(fwd());placeAt(setP,y,0,2.6);layoutSet()}
+function pinSettings(){if(downOpen)setDown(false);setPinned=true;const[y]=ypOf(fwd());placeAt(setP,y,0,SET_D);layoutSet()}
 function unpinSettings(){setPinned=false;placeAt(setP,98,2,2.7);layoutSet()}
 // Cinque comandi: su, giù, sinistra, destra, centrale (più: centrale tenuto e doppio centrale)
 let lastFreeSel=0;
@@ -1046,20 +1054,21 @@ function moveFocus(L,k){let i=L.indexOf(focusBtn);i=(i+(k==='down'?1:L.length-1)
 function remoteKey(k){if(k==='ui'){if(state==='play')setUi(!uiOn);return}
   if(state!=='play')return;remoteOn=true;const now=performance.now();
   if(k==='hold'){recenter();notify('Vista ricentrata');return}
-  if(k==='back'){if(popupOpen())closeTop();else if(downOpen)setDown(false);else if(setPinned)unpinSettings();else if(!vr)exit();return}
+  if(k==='back'){if(downOpen)setDown(false);else if(setPinned)unpinSettings();else if(popupOpen())closeTop();else if(!vr)exit();return}
   // doppio centrale: chiedi la parola al master
   if(k==='sel'&&now-lastFreeSel<420){lastFreeSel=0;closeRadial();if(lpOn)closeList();raiseHand();return}
-  // 1. finestre a comparsa: hanno la precedenza
-  if(popupOpen()){
-    if(k==='left'||k==='right'){closeTop();return}
-    if(k==='sel'){if(hover&&hover.btn){fire$(hover);return}if(focusBtn){const b=focusBtn;if(!b.userData.repeat)locked=b;b.userData.act()}return}
-    const L=overlayList();if(L&&L.length)moveFocus(L,k);return}
-  // 2. menu del giocatore
+  // 1. menu del giocatore e impostazioni: stanno sempre davanti e hanno la precedenza
   if(downOpen){pmMove(k);return}
-  // 3. impostazioni
   if(setPinned){if(k==='left'||k==='right'){unpinSettings();return}
     if(k==='sel'){if(focusBtn){const b=focusBtn;if(!b.userData.repeat)locked=b;b.userData.act()}return}
     moveFocus(setBtns,k);return}
+  // 2. finestre a comparsa: sinistra e destra aprono menu e impostazioni SOPRA il popup, senza chiuderlo;
+  //    il popup si chiude solo con i suoi pulsanti (o con Esc)
+  if(popupOpen()){
+    if(k==='left'){unhover();if(pmSec>=0){pmRow=pmSecRow;pmSec=-1}pmText=null;setDown(true);return}
+    if(k==='right'){unhover();pinSettings();return}
+    if(k==='sel'){if(hover&&hover.btn){fire$(hover);return}if(focusBtn){const b=focusBtn;if(!b.userData.repeat)locked=b;b.userData.act()}return}
+    const L=overlayList();if(L&&L.length)moveFocus(L,k);return}
   // 4. nessun menu aperto
   if(k==='left'){unhover();if(pmSec>=0){pmRow=pmSecRow;pmSec=-1}pmText=null;setDown(true);return}
   if(k==='right'){unhover();pinSettings();return}
@@ -1154,7 +1163,7 @@ function frame(now){
   const t=now/1000;
   updateRoom(t,dt);
   pmFollow(dt);
-  if(showObj){const[y,p]=ypOf(fwd());const want=dirOf(y,Math.max(-70,p-30)).multiplyScalar(1.1);showObj.position.lerp(want,1-Math.exp(-dt*5));showObj.rotation.y+=dt*.7;showObj.visible=state==='play'}
+  if(showObj){const[y,p]=ypOf(fwd());const want=dirOf(y,Math.max(-70,p-3)).multiplyScalar(2.7);showObj.position.lerp(want,1-Math.exp(-dt*5));showObj.rotation.y+=dt*.7;showObj.visible=state==='play'}
   const _fw=fwd();
   SCENE.hotspots.forEach((h,i)=>{const hv=hover&&h.sprite===hover.obj;if(!hv){const s=.42*(1+Math.sin(t*2.4+i)*.08);h.sprite.scale.set(s,s,1)}const o=uiOn||hv?1:(h.dir.angleTo(_fw)<.26?.55:0);h.sprite.material.opacity+=(o-h.sprite.material.opacity)*Math.min(1,dt*6)});
   const showEdges=state==='play'&&!downOpen&&!calibOn&&!bookOn;
