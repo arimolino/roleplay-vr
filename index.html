@@ -421,7 +421,7 @@ function wrapLines(c,text,maxW){const out=[];String(text).split('\n').forEach(pa
 // testo che si restringe solo se non entra, con interlinea ampia
 function block(c,text,x,y,maxW,maxH,size,weight,color,italic){let f=size,ls;for(;;){c.font=`${italic?'italic ':''}${weight} ${f}px ${FB}`;ls=wrapLines(c,text,maxW);if(ls.length*f*1.28<=maxH||f<size*.6)break;f*=.93}c.fillStyle=color;c.textBaseline='alphabetic';c.textAlign='left';ls.forEach((l,i)=>c.fillText(l,x,y+f*.95+i*f*1.28));return y+ls.length*f*1.28}
 function fitLine(c,text,x,y,maxW,size,font){let f=size;do{c.font=font.replace('#',f);f*=.95}while(c.measureText(text).width>maxW&&f>12);c.fillText(text,x,y)}
-function panelBg(m,priv){const{c,pw,ph}=m.userData;c.clearRect(0,0,pw,ph);rr(c,6,6,pw-12,ph-12,36);c.fillStyle=m.renderOrder>=40?'rgb(22,14,9)':'rgba(22,14,9,.95)';c.fill();c.lineWidth=6;c.strokeStyle=priv?'#a77bf0':'#a07a35';c.stroke()}
+function panelBg(m,priv){const{c,pw,ph}=m.userData;c.clearRect(0,0,pw,ph);rr(c,6,6,pw-12,ph-12,36);c.fillStyle=m.renderOrder>=40||m.renderOrder===18?'rgb(22,14,9)':'rgba(22,14,9,.95)';c.fill();c.lineWidth=6;c.strokeStyle=priv?'#a77bf0':'#a07a35';c.stroke()}
 const done=m=>{m.userData.t.needsUpdate=true};
 function button(wm,hm,label,act,style){const b=card(wm,hm,Math.round(512*wm/.62));b.userData.label=label;b.userData.style=style||'plain';b.userData.act=act;b.renderOrder=21;drawButton(b);return b}
 function drawButton(b,hot){const{c,pw,ph,label,style}=b.userData;c.clearRect(0,0,pw,ph);rr(c,5,5,pw-10,ph-10,(ph-10)/2);
@@ -798,12 +798,13 @@ function openBook(){if(!me.book)return;setDown(false);bookOn=true;const[y,p]=ypO
 function closeBook(){bookOn=false;book.visible=false;bkBtns.forEach(b=>b.visible=false)}
 
 /* ---------- 3. Messaggi del master: pergamena, a volte con una prova da tirare ---------- */
-const scroll=card(2.0,1.1,1200);let scrollAway=0,scrollOn=false,scrollRoll=null;
+const scroll=card(2.0,1.1,1200);scroll.renderOrder=16;let scrollAway=0,scrollOn=false,scrollRoll=null;
 const okBtn=button(.9,.23,'Ho capito',()=>{const r=scrollRoll;closeScroll();if(r)rollD20(r.skill,skillMod(me,r.skill),r.dc==null?null:r.dc)},'main');
+okBtn.renderOrder=17;
 function showMaster(text,yaw,pitch,rq){const m=scroll,{c,pw,ph}=m.userData;c.clearRect(0,0,pw,ph);seed=11;c.save();rr(c,6,6,pw-12,ph-12,30);c.clip();parchment(c,pw,ph);c.restore();
   c.fillStyle='#6b1d14';c.textAlign='left';c.textBaseline='alphabetic';fitLine(c,'Il master',64,100,pw-128,72,`700 #px ${FT}`);
   block(c,text,64,130,pw-128,ph-160,88*TS(),600,'#1d1008');done(m);scrollRoll=rq||null;okBtn.userData.label=rq?'Tira '+rq.skill:'Ho capito';
-  placeAt(scroll,yaw,Math.max(-10,Math.min(15,pitch)),2.4);placeRel(okBtn,scroll,0,-.7);drawButton(okBtn);scroll.visible=okBtn.visible=scrollOn=true;scrollAway=0;scroll.userData.dir=scroll.position.clone().normalize()}
+  placeAt(scroll,yaw,Math.max(-10,Math.min(15,pitch)),2.65);placeRel(okBtn,scroll,0,-.7);drawButton(okBtn);scroll.visible=okBtn.visible=scrollOn=true;scrollAway=0;scroll.userData.dir=scroll.position.clone().normalize()}
 function closeScroll(){scroll.visible=okBtn.visible=scrollOn=false}
 
 /* ---------- 4. Pannelli ai bordi: impostazioni (destra) e gruppo (sinistra) ---------- */
@@ -1040,10 +1041,10 @@ function buttonsActive(){
   if(insp)return[inspClose];
   if(bookOn)return bkBtns;
   if(lpOn)return lpVisible();
-  if(downOpen)return vr?[]:tabs;
-  if(scrollOn)return[okBtn];
   if(detailHs)return detailBtns();
-  const b=setBtns.slice();if(radial)b.push(...[rbExam,rbTake,rbFlag].filter(x=>x.visible));return b;
+  if(radial)return[rbExam,rbTake,rbFlag].filter(x=>x.visible);
+  if(scrollOn)return[okBtn];
+  return setBtns.slice();
 }
 function pick(dir){
   ray.set(new V3(0,0,0),dir.clone().normalize());
@@ -1063,7 +1064,7 @@ function fire$(t){unhover();locked=t.obj;dwell=0;t.act()}
 function updateGaze(dt){
   const f=fwd(),[gy,gp]=ypOf(f);
   // la raggiera si chiude se lo sguardo si allontana
-  const busy=downOpen||setPinned;
+  const busy=downOpen||setPinned||!!insp||bookOn||lpOn||!!detailHs||calibOn;
   if(radial&&!busy){if(radial.hs.dir.angleTo(f)/D2R>24){radial.away+=dt;if(radial.away>.6)closeRadial()}else radial.away=0}
   if(scrollOn&&!busy){if(scroll.userData.dir.angleTo(f)/D2R>38){scrollAway+=dt;if(scrollAway>1.4)closeScroll()}else scrollAway=0}
   let best=pick(f);
@@ -1083,9 +1084,9 @@ let remoteOn=false,focusBtn=null,padPrev={};
 function refresh(b){drawButton(b,(hover&&hover.obj===b)||b===focusBtn)}
 function setFocus(b){const o=focusBtn;focusBtn=b;if(o&&o!==b)refresh(o);if(b)refresh(b)}
 function overlayList(){
-  if(calibOn)return calBtns;if(setPinned)return setBtns;if(insp)return[inspClose];if(bookOn)return bkBtns;if(lpOn)return lpVisible();if(scrollOn)return[okBtn];
+  if(calibOn)return calBtns;if(setPinned)return setBtns;if(insp)return[inspClose];if(bookOn)return bkBtns;if(lpOn)return lpVisible();
   if(detailHs)return detailBtns();
-  if(radial)return[rbExam,rbTake,rbFlag].filter(b=>b.visible);
+  if(radial)return[rbExam,rbTake,rbFlag].filter(b=>b.visible);if(scrollOn)return[okBtn];
   if(setPinned)return setBtns;return null}
 function syncFocus(){if(!remoteOn)return;const L=overlayList();
   if(!L||downOpen){if(focusBtn)setFocus(null);return}
